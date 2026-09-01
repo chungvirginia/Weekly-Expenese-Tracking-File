@@ -664,19 +664,18 @@ function renderOverview() {
 
 function renderHero() {
   const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  const budgets = loadBudgets();
-  const totalBudget = Object.values(budgets).reduce((s, v) => s + v, 0);
+  const totalBudget = loadExpenseBudget(); // Use monthly expense limit from settings
+  const incomeBudget = loadIncomeBudget();
   const spent = txns.reduce((s, t) => s + t.amount, 0);
   const remaining = totalBudget - spent;
   document.getElementById('heroBalance').textContent = `$${remaining.toLocaleString()}`;
   document.getElementById('heroBalance').style.color = remaining < 0 ? 'var(--danger)' : remaining < totalBudget * 0.2 ? 'var(--warning)' : 'var(--text)';
-  document.getElementById('heroSub').textContent = `已用 $${spent.toLocaleString()} / 月預算 $${totalBudget.toLocaleString()}`;
+  document.getElementById('heroSub').textContent = `已用 $${spent.toLocaleString()} / 月支出上限 $${totalBudget.toLocaleString()} · 月收入 $${incomeBudget.toLocaleString()}`;
 }
 
 function renderMTD() {
   const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  const budgets = loadBudgets();
-  const totalBudget = Object.values(budgets).reduce((s, v) => s + v, 0);
+  const totalBudget = loadExpenseBudget(); // Use monthly expense limit from settings
   const spent = txns.reduce((s, t) => s + t.amount, 0);
   const pct = Math.min(100, totalBudget > 0 ? (spent / totalBudget) * 100 : 0);
 
@@ -1388,12 +1387,16 @@ const PRELOAD_EXP_CATS = [{"id":"custom_1782225953302","label":"捐款","emoji":
 const PRELOAD_INC_CATS = [];
 const PRELOAD_BUDGETS = {"mox_bank":25000,"mox_cc":18000,"boc_master":3000,"boc_visa":1000,"amex":1000,"cash":4000};
 
+const DATA_VERSION = '20260901';
 function addDemoData() {
-  if (loadData().length > 0) return;
+  const storedVer = localStorage.getItem('bt_data_version');
+  if (storedVer === DATA_VERSION) return; // already up to date
+  // Force load backup data (overwrite old data)
   saveData(PRELOAD_TXNS);
-  if (!localStorage.getItem('bt_exp_cats')) localStorage.setItem('bt_exp_cats', JSON.stringify(PRELOAD_EXP_CATS));
-  if (!localStorage.getItem('bt_inc_cats')) localStorage.setItem('bt_inc_cats', JSON.stringify(PRELOAD_INC_CATS));
-  if (!localStorage.getItem('bt_budgets')) localStorage.setItem('bt_budgets', JSON.stringify(PRELOAD_BUDGETS));
+  localStorage.setItem('bt_exp_cats', JSON.stringify(PRELOAD_EXP_CATS));
+  localStorage.setItem('bt_inc_cats', JSON.stringify(PRELOAD_INC_CATS));
+  localStorage.setItem('bt_budgets', JSON.stringify(PRELOAD_BUDGETS));
+  localStorage.setItem('bt_data_version', DATA_VERSION);
 }
 
 // ══════════════════════════════════════════════
@@ -1405,4 +1408,3 @@ renderOverview();
 </script>
 </body>
 </html>
-

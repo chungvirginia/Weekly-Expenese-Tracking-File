@@ -2,1409 +2,171 @@
 <html lang="zh-HK">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>消費追蹤</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>消費追蹤｜錢袋預算</title>
 <style>
-  :root {
-    --bg: #0f0f13;
-    --surface: #1a1a22;
-    --surface2: #22222e;
-    --border: #2e2e3e;
-    --accent: #6c63ff;
-    --text: #e8e8f0;
-    --text2: #9090a8;
-    --text3: #5a5a70;
-    --danger: #ff4d6d;
-    --warning: #ffd166;
-    --safe: #43d9a2;
-    --radius: 16px;
-    --radius-sm: 10px;
-  }
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Noto Sans CJK TC',sans-serif; min-height:100vh; max-width:430px; margin:0 auto; padding-bottom:100px; }
-
-  /* Header */
-  .header { padding:16px 20px 10px; position:sticky; top:0; background:var(--bg); z-index:100; border-bottom:1px solid var(--border); }
-  .header-top { display:flex; justify-content:space-between; align-items:center; }
-  .header h1 { font-size:20px; font-weight:700; }
-  .month-nav { display:flex; align-items:center; gap:8px; }
-  .month-nav button { background:var(--surface2); border:none; color:var(--text); width:30px; height:30px; border-radius:8px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-  .month-label { font-size:13px; color:var(--text2); font-weight:500; min-width:60px; text-align:center; }
-
-  /* Tabs */
-  .tabs { display:flex; gap:6px; padding:12px 20px 0; overflow-x:auto; scrollbar-width:none; }
-  .tabs::-webkit-scrollbar { display:none; }
-  .tab { background:var(--surface); border:1px solid var(--border); color:var(--text2); padding:7px 14px; border-radius:20px; font-size:13px; font-weight:500; cursor:pointer; white-space:nowrap; transition:all .2s; }
-  .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
-
-  /* Content */
-  .content { padding:14px 20px; }
-  .page { display:none; }
-  .page.active { display:block; }
-
-  /* Section title */
-  .section-title { font-size:11px; font-weight:600; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; margin-top:18px; }
-  .section-title:first-child { margin-top:0; }
-
-  /* Hero balance */
-  .balance-hero { background:linear-gradient(135deg,#1e1e2e,#2a1f3d); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; text-align:center; margin-bottom:10px; position:relative; overflow:hidden; }
-  .balance-hero::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; background:radial-gradient(circle,rgba(108,99,255,.15),transparent 70%); border-radius:50%; }
-  .balance-hero .bal-label { font-size:11px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
-  .balance-hero .bal-amount { font-size:34px; font-weight:800; letter-spacing:-1px; }
-  .balance-hero .bal-sub { font-size:12px; color:var(--text2); margin-top:4px; }
-
-  /* MTD progress bar */
-  .mtd-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:10px; }
-  .mtd-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
-  .mtd-title { font-size:12px; color:var(--text2); font-weight:500; }
-  .mtd-amounts { font-size:12px; color:var(--text3); }
-  .mtd-amounts span { color:var(--text); font-weight:600; }
-  .mtd-track { height:8px; background:var(--border); border-radius:4px; overflow:hidden; position:relative; }
-  .mtd-fill { height:100%; border-radius:4px; transition:width .6s ease; }
-  .mtd-marker { position:absolute; top:-2px; width:2px; height:12px; background:var(--text3); border-radius:1px; }
-  .mtd-days { font-size:10px; color:var(--text3); margin-top:5px; text-align:right; }
-
-  /* Budget cards grid */
-  .budget-cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:6px; }
-  .budget-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:13px; position:relative; overflow:hidden; cursor:pointer; transition:transform .15s; }
-  .budget-card:active { transform:scale(.97); }
-  .budget-card .card-accent { position:absolute; top:0; left:0; right:0; height:3px; border-radius:var(--radius) var(--radius) 0 0; }
-  .budget-card .card-icon { font-size:18px; margin-bottom:6px; display:block; }
-  .budget-card .card-name { font-size:11px; color:var(--text2); font-weight:500; margin-bottom:3px; }
-  .budget-card .card-remaining { font-size:19px; font-weight:700; letter-spacing:-.5px; margin-bottom:1px; }
-  .budget-card .card-total { font-size:10px; color:var(--text3); }
-  .progress-bar { height:4px; background:var(--border); border-radius:2px; margin-top:8px; overflow:hidden; }
-  .progress-fill { height:100%; border-radius:2px; transition:width .5s ease; }
-  .budget-card.danger .card-remaining { color:var(--danger); }
-  .budget-card.warning .card-remaining { color:var(--warning); }
-  .budget-card.safe .card-remaining { color:var(--safe); }
-
-  /* Day strip */
-  .week-strip { display:flex; gap:5px; margin-bottom:12px; }
-  .day-chip { flex:1; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:7px 3px; text-align:center; cursor:pointer; transition:all .2s; }
-  .day-chip.active { background:var(--accent); border-color:var(--accent); }
-  .day-chip .day-name { font-size:9px; color:var(--text3); font-weight:600; }
-  .day-chip.active .day-name { color:rgba(255,255,255,.7); }
-  .day-chip .day-num { font-size:13px; font-weight:700; margin-top:2px; }
-  .day-chip .day-dot { width:4px; height:4px; background:var(--safe); border-radius:50%; margin:3px auto 0; }
-  .day-chip.active .day-dot { background:rgba(255,255,255,.6); }
-  .day-chip .day-dot.hidden { visibility:hidden; }
-  .day-chip.no-record { opacity:0.45; }
-  .day-chip.future-day { opacity:0.25; }
-  .day-chip.no-record .day-num { color:var(--text3); }
-
-  /* Transaction list */
-  .txn-list { display:flex; flex-direction:column; gap:7px; }
-  .txn-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 13px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:background .15s; }
-  .txn-item:active { background:var(--surface2); }
-  .txn-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
-  .txn-info { flex:1; min-width:0; }
-  .txn-desc { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .txn-meta { font-size:10px; color:var(--text2); margin-top:2px; }
-  .txn-amount { font-size:14px; font-weight:700; flex-shrink:0; }
-  .txn-amount.expense { color:var(--danger); }
-  .txn-amount.income { color:var(--safe); }
-  .txn-delete { width:26px; height:26px; background:rgba(255,77,109,.12); border:none; border-radius:7px; color:var(--danger); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; opacity:0; transition:opacity .2s; }
-  .txn-edit { width:26px; height:26px; background:rgba(108,99,255,.12); border:none; border-radius:7px; color:var(--accent); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; opacity:0; transition:opacity .2s; margin-right:4px; }
-  .txn-copy { width:26px; height:26px; background:rgba(67,217,162,.12); border:none; border-radius:7px; color:var(--safe); font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; opacity:0; transition:opacity .2s; margin-right:4px; }
-  .txn-item.show-delete .txn-delete { opacity:1; }
-  .txn-item.show-delete .txn-edit { opacity:1; }
-  .txn-item.show-delete .txn-copy { opacity:1; }
-  .empty-state { text-align:center; padding:36px 20px; color:var(--text3); }
-  .empty-state .empty-icon { font-size:38px; margin-bottom:10px; }
-  .empty-state p { font-size:13px; }
-
-  /* Summary card */
-  .summary-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:10px; }
-  .summary-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); }
-  .summary-row:last-child { border-bottom:none; padding-bottom:0; }
-  .summary-row:first-child { padding-top:0; }
-  .summary-label { font-size:13px; color:var(--text2); }
-  .summary-value { font-size:14px; font-weight:600; }
-  .summary-value.income { color:var(--safe); }
-  .summary-value.expense { color:var(--danger); }
-  .summary-value.neutral { color:var(--text); }
-
-  /* Charts */
-  .chart-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:10px; }
-  .chart-title { font-size:12px; font-weight:600; color:var(--text2); margin-bottom:12px; }
-  .bar-chart { display:flex; flex-direction:column; gap:9px; }
-  .bar-row { display:flex; align-items:center; gap:8px; }
-  .bar-row-label { font-size:11px; color:var(--text2); width:64px; flex-shrink:0; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .bar-track { flex:1; height:7px; background:var(--border); border-radius:4px; overflow:hidden; }
-  .bar-fill { height:100%; border-radius:4px; transition:width .6s ease; }
-  .bar-row-val { font-size:11px; font-weight:600; width:54px; text-align:right; flex-shrink:0; }
-  .donut-wrap { display:flex; align-items:center; gap:14px; }
-  .donut-legend { flex:1; display:flex; flex-direction:column; gap:7px; }
-  .legend-item { display:flex; align-items:center; gap:7px; }
-  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-  .legend-name { font-size:11px; color:var(--text2); flex:1; }
-  .legend-pct { font-size:11px; font-weight:600; }
-
-  /* Bottom Nav */
-  .bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:430px; background:rgba(15,15,19,.95); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-top:1px solid var(--border); display:flex; padding:10px 0 20px; z-index:200; }
-  .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:4px 0; }
-  .nav-item .nav-icon { font-size:21px; }
-  .nav-item .nav-label { font-size:10px; color:var(--text3); font-weight:500; }
-  .nav-item.active .nav-label { color:var(--accent); }
-
-  /* FAB */
-  .fab { position:fixed; bottom:80px; right:20px; width:54px; height:54px; background:var(--accent); border:none; border-radius:16px; color:#fff; font-size:26px; cursor:pointer; box-shadow:0 8px 24px rgba(108,99,255,.4); display:flex; align-items:center; justify-content:center; z-index:150; transition:transform .15s; }
-  .fab:active { transform:scale(.93); }
-
-  /* Modal */
-  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:300; display:flex; align-items:flex-end; opacity:0; pointer-events:none; transition:opacity .25s; }
-  .modal-overlay.show { opacity:1; pointer-events:all; }
-  .modal { background:var(--surface); border-radius:24px 24px 0 0; padding:18px 20px 40px; width:100%; max-width:430px; margin:0 auto; transform:translateY(100%); transition:transform .3s cubic-bezier(.32,.72,0,1); max-height:92vh; overflow-y:auto; }
-  .modal-overlay.show .modal { transform:translateY(0); }
-  .modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 18px; }
-  .modal h2 { font-size:17px; font-weight:700; margin-bottom:18px; }
-
-  /* Form */
-  .form-group { margin-bottom:14px; }
-  .form-label { font-size:11px; color:var(--text2); font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin-bottom:7px; display:block; }
-  .form-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:16px; padding:11px 13px; outline:none; transition:border-color .2s; font-family:inherit; }
-  .form-input:focus { border-color:var(--accent); }
-  .form-input::placeholder { color:var(--text3); }
-  .amount-input-wrap { position:relative; }
-  .amount-prefix { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--text2); font-size:16px; font-weight:600; }
-  .amount-input-wrap .form-input { padding-left:28px; }
-
-  .type-toggle { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .type-btn { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text2); padding:10px; font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; }
-  .type-btn.active-expense { background:rgba(255,77,109,.15); border-color:var(--danger); color:var(--danger); }
-  .type-btn.active-income { background:rgba(67,217,162,.15); border-color:var(--safe); color:var(--safe); }
-
-  .cat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
-  .cat-btn { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 3px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; transition:all .2s; font-family:inherit; position:relative; }
-  .cat-btn .cat-emoji { font-size:19px; }
-  .cat-btn .cat-label { font-size:9px; color:var(--text2); text-align:center; line-height:1.2; }
-  .cat-btn.active { border-color:var(--accent); background:rgba(108,99,255,.15); }
-  .cat-btn.active .cat-label { color:var(--accent); }
-
-  .card-select { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; }
-  .card-btn { background:var(--surface2); border:2px solid var(--border); border-radius:var(--radius-sm); padding:9px; display:flex; align-items:center; gap:7px; cursor:pointer; transition:all .2s; font-family:inherit; }
-  .card-btn .card-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-  .card-btn .card-btn-name { font-size:12px; color:var(--text2); font-weight:500; }
-  .card-btn.active { border-color:var(--accent); background:rgba(108,99,255,.12); }
-  .card-btn.active .card-btn-name { color:var(--text); }
-
-  .btn-submit { width:100%; background:var(--accent); border:none; border-radius:var(--radius-sm); color:#fff; font-size:15px; font-weight:700; padding:13px; cursor:pointer; margin-top:6px; font-family:inherit; transition:opacity .2s; }
-  .btn-submit:active { opacity:.85; }
-  .btn-secondary { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:14px; font-weight:600; padding:11px; cursor:pointer; margin-top:8px; font-family:inherit; }
-
-  /* Settings */
-  .budget-setting-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:13px; margin-bottom:7px; display:flex; align-items:center; gap:10px; }
-  .budget-dot { width:11px; height:11px; border-radius:50%; flex-shrink:0; }
-  .budget-setting-info { flex:1; }
-  .budget-setting-name { font-size:13px; font-weight:500; }
-  .budget-setting-sub { font-size:10px; color:var(--text2); margin-top:2px; }
-  .budget-setting-input { background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:14px; font-weight:600; padding:7px 9px; width:88px; text-align:right; outline:none; font-family:inherit; }
-  .budget-setting-input:focus { border-color:var(--accent); }
-
-  /* Category Manager */
-  .cat-manage-item { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 13px; margin-bottom:6px; display:flex; align-items:center; gap:10px; }
-  .cat-manage-emoji { font-size:20px; width:32px; text-align:center; flex-shrink:0; }
-  .cat-manage-info { flex:1; }
-  .cat-manage-name { font-size:13px; font-weight:500; }
-  .cat-manage-type { font-size:10px; color:var(--text2); margin-top:1px; }
-  .cat-manage-del { width:28px; height:28px; background:rgba(255,77,109,.1); border:1px solid rgba(255,77,109,.3); border-radius:7px; color:var(--danger); font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:inherit; }
-  .cat-manage-del:disabled { opacity:.3; cursor:not-allowed; }
-
-  /* Emoji picker */
-  .emoji-grid { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; max-height:160px; overflow-y:auto; }
-  .emoji-opt { font-size:22px; text-align:center; padding:4px; border-radius:6px; cursor:pointer; border:2px solid transparent; transition:border-color .15s; }
-  .emoji-opt.selected { border-color:var(--accent); background:rgba(108,99,255,.15); }
-  .emoji-opt:active { background:var(--surface2); }
-
-  /* Toast */
-  .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:9px 18px; font-size:13px; font-weight:500; z-index:400; opacity:0; transition:opacity .3s,bottom .3s; white-space:nowrap; pointer-events:none; }
-  .toast.show { opacity:1; bottom:110px; }
-
-  ::-webkit-scrollbar { width:0; }
+:root{--bg:#101218;--surface:#191d27;--surface2:#232938;--line:#31394d;--txt:#f0f3fa;--muted:#9aa5ba;--accent:#8277ff;--safe:#3dd6a0;--warn:#ffcb63;--danger:#ff6c87;--blue:#69a9ff;--r:16px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans CJK TC",sans-serif;max-width:620px;margin:auto;padding:0 0 96px;font-size:14px}.head{position:sticky;top:0;z-index:20;padding:14px 18px 10px;background:rgba(16,18,24,.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}.headrow{display:flex;align-items:center;justify-content:space-between}.head h1{font-size:19px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}.monthnav{display:flex;gap:6px;align-items:center}.monthnav button,.iconbtn{background:var(--surface2);border:1px solid var(--line);border-radius:9px;color:var(--txt);min-width:30px;height:30px;font-size:16px}.monthlabel{font-size:12px;min-width:58px;text-align:center;color:var(--muted)}.tabs{display:flex;gap:7px;margin-top:12px;overflow:auto}.tab{white-space:nowrap;background:var(--surface);border:1px solid var(--line);color:var(--muted);padding:7px 12px;border-radius:18px;font-size:12px}.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}.page{display:none;padding:15px 16px}.page.active{display:block}.section{font-size:11px;color:var(--muted);letter-spacing:.8px;margin:18px 2px 8px;text-transform:uppercase}.section:first-child{margin-top:0}.hero{padding:18px;background:linear-gradient(135deg,#272247,#1a2338);border:1px solid #3a3e68;border-radius:var(--r);margin-bottom:10px}.hero .label{color:#c9c6f4;font-size:12px}.hero .number{font-size:36px;font-weight:800;letter-spacing:-1px;margin:3px 0}.hero .desc{font-size:11px;color:var(--muted);line-height:1.5}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--surface);border:1px solid var(--line);padding:13px;border-radius:var(--r)}.metric .label{font-size:11px;color:var(--muted);line-height:1.35}.metric .value{font-size:19px;font-weight:750;margin:5px 0 2px}.metric .note{font-size:10px;color:var(--muted);line-height:1.35}.safe{color:var(--safe)}.warn{color:var(--warn)}.danger{color:var(--danger)}.blue{color:var(--blue)}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px;margin-bottom:10px}.cardtitle{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:7px}.cardsmall{font-size:11px;color:var(--muted);line-height:1.45}.alert{border-left:3px solid var(--warn);background:rgba(255,203,99,.08);padding:11px 12px;border-radius:8px;color:#f7dfaa;font-size:12px;line-height:1.45;margin-bottom:10px}.alert.danger{border-color:var(--danger);background:rgba(255,108,135,.1);color:#ffb8c5}.wallet{padding:12px 0;border-bottom:1px solid var(--line)}.wallet:last-child{border:0;padding-bottom:0}.wallettop{display:flex;justify-content:space-between;font-size:12px}.walletname{font-weight:650}.walletamt{color:var(--muted)}.bar{height:7px;background:#2d3444;border-radius:8px;overflow:hidden;margin:7px 0}.fill{height:100%;border-radius:8px}.walletsub{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.commit{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.commit:last-child{border:0}.commit .grow{flex:1}.commit b{font-size:13px}.commit small{display:block;color:var(--muted);margin-top:2px}.btn{border:0;border-radius:11px;background:var(--accent);color:#fff;padding:11px 14px;font-weight:700;font-size:13px}.btn.secondary{background:var(--surface2);border:1px solid var(--line);color:var(--txt)}.btn.danger{background:var(--danger)}.btn.small{padding:7px 9px;font-size:11px}.btnrow{display:flex;gap:8px;margin-top:10px}.btnrow .btn{flex:1}.fab{position:fixed;right:max(20px,calc((100vw - 620px)/2 + 20px));bottom:22px;width:55px;height:55px;border-radius:18px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 8px 22px rgba(130,119,255,.45);z-index:25}.field{margin:12px 0}.field label{display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.3px}.input,.select{width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--surface2);border-radius:10px;color:var(--txt);font-size:15px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.toggle{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.toggle button{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:9px 4px;font-size:11px;color:var(--muted)}.toggle button.active{border-color:var(--accent);background:rgba(130,119,255,.16);color:#dcd9ff}.allocation{display:grid;grid-template-columns:1fr 100px 28px;gap:7px;margin:7px 0;align-items:center}.remove{border:0;color:var(--danger);background:transparent;font-size:20px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin:7px 0}.hint.good{color:#9ae7cb}.hint.bad{color:#ffb1bf}.record{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin:7px 0}.recordicon{font-size:20px;width:30px;text-align:center}.recordinfo{flex:1;min-width:0}.recordinfo b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.recordinfo small{color:var(--muted);font-size:10px;display:block;margin-top:3px}.recordamount{text-align:right;font-weight:700;font-size:13px}.record button{border:0;background:transparent;color:var(--muted);font-size:16px}.filters{display:flex;gap:7px;overflow:auto;margin-bottom:10px}.filters select{width:auto;padding:7px;font-size:11px}.chartrow{display:grid;grid-template-columns:86px 1fr 65px;gap:8px;align-items:center;margin:9px 0}.chartrow .nm{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chartrow .val{text-align:right;font-size:11px;font-weight:700}.footnote{font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0}.modalback{position:fixed;inset:0;background:rgba(0,0,0,.64);z-index:50;display:none;align-items:flex-end}.modalback.show{display:flex}.modal{width:100%;max-width:620px;margin:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:16px 18px 34px;max-height:92vh;overflow:auto}.modal h2{font-size:17px;margin:0 0 4px}.modal .sub{margin-bottom:14px}.close{float:right;background:transparent;border:0;color:var(--muted);font-size:22px}.linebreak{border:0;border-top:1px solid var(--line);margin:16px 0}.pill{display:inline-block;font-size:10px;padding:3px 6px;border-radius:9px;background:#2a3040;color:var(--muted)}.empty{text-align:center;color:var(--muted);padding:22px;font-size:12px}.testbox{background:#162a24;border:1px solid #2b755a;border-radius:12px;padding:11px;font-size:12px;line-height:1.5;color:#c8f7e4}.settingrow{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}.settingrow:last-child{border:0}.settingrow .grow{flex:1}.settingrow b{font-size:13px}.settingrow small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.settingrow .input{width:105px;padding:8px;text-align:right}.progline{font-size:11px;color:var(--muted);margin:7px 0}.hide{display:none!important}@media(max-width:370px){.twocol{grid-template-columns:1fr}.toggle{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.hero .number{font-size:30px}}
 </style>
 </head>
 <body>
+<header class="head"><div class="headrow"><div><h1>消費追蹤</h1><div class="sub">消費分類 · 預算錢袋 · 月底預測</div></div><div class="monthnav"><button onclick="changeMonth(-1)">‹</button><span class="monthlabel" id="monthLabel">本月</span><button onclick="changeMonth(1)">›</button></div></div><nav class="tabs"><button class="tab active" data-page="overview" onclick="switchPage('overview')">總覽</button><button class="tab" data-page="record" onclick="switchPage('record')">記帳</button><button class="tab" data-page="analysis" onclick="switchPage('analysis')">分析</button><button class="tab" data-page="settings" onclick="switchPage('settings')">設定</button></nav></header>
 
-<!-- Header -->
-<div class="header">
-  <div class="header-top">
-    <h1>💳 消費追蹤</h1>
-    <div class="month-nav">
-      <button onclick="changeMonth(-1)">‹</button>
-      <span class="month-label" id="monthLabel">本月</span>
-      <button onclick="changeMonth(1)">›</button>
-    </div>
-  </div>
-</div>
+<main>
+<section class="page active" id="overview"></section>
+<section class="page" id="record"></section>
+<section class="page" id="analysis"></section>
+<section class="page" id="settings"></section>
+</main>
+<button class="fab" onclick="openTxnModal()">＋</button>
 
-<!-- Tabs -->
-<div class="tabs">
-  <div class="tab active" onclick="switchTab('overview')">總覽</div>
-  <div class="tab" onclick="switchTab('transactions')">記帳</div>
-  <div class="tab" onclick="switchTab('analysis')">分析</div>
-  <div class="tab" onclick="switchTab('settings')">設定</div>
-</div>
-
-<!-- ══ OVERVIEW ══ -->
-<div class="content page active" id="page-overview">
-  <div class="balance-hero">
-    <div class="bal-label">本月剩餘預算</div>
-    <div class="bal-amount" id="heroBalance">$0</div>
-    <div class="bal-sub" id="heroSub">已用 $0 / 月預算 $0</div>
-  </div>
-
-  <div class="mtd-card">
-    <div class="mtd-header">
-      <span class="mtd-title">月度進度 (MTD)</span>
-      <span class="mtd-amounts">已用 <span id="mtdUsed">$0</span> / <span id="mtdBudget">$0</span></span>
-    </div>
-    <div class="mtd-track">
-      <div class="mtd-fill" id="mtdFill" style="width:0%;background:var(--safe)"></div>
-      <div class="mtd-marker" id="mtdDayMarker" style="left:50%"></div>
-    </div>
-    <div class="mtd-days" id="mtdDays"></div>
-  </div>
-
-  <div class="section-title">各帳戶月度剩餘</div>
-  <div class="budget-cards" id="budgetCards"></div>
-
-  <div class="section-title">每日記錄</div>
-  <div class="week-strip" id="weekStrip"></div>
-  <div class="txn-list" id="todayTxns"></div>
-</div>
-
-<!-- ══ TRANSACTIONS ══ -->
-<div class="content page" id="page-transactions">
-  <div class="section-title" style="margin-top:4px">本月所有記錄</div>
-  <div id="txnMonthSummary" class="summary-card" style="margin-bottom:10px"></div>
-  <div class="txn-list" id="allTxns"></div>
-</div>
-
-<!-- ══ ANALYSIS ══ -->
-<div class="content page" id="page-analysis">
-  <div class="section-title" style="margin-top:4px">本月支出分類</div>
-  <div class="chart-wrap">
-    <div class="chart-title">分類佔比</div>
-    <div class="donut-wrap">
-      <canvas id="donutChart" width="120" height="120"></canvas>
-      <div class="donut-legend" id="donutLegend"></div>
-    </div>
-  </div>
-  <div class="section-title">各類別消費總額</div>
-  <div class="budget-cards" id="catSpendCards" style="margin-bottom:10px"></div>
-  <div class="section-title">每日支出趨勢</div>
-  <div class="chart-wrap">
-    <div class="chart-title">本月每日支出</div>
-    <canvas id="lineChart" width="340" height="160" style="width:100%;height:auto"></canvas>
-  </div>
-</div>
-
-<!-- ══ SETTINGS ══ -->
-<div class="content page" id="page-settings">
-
-  <div class="section-title" style="margin-top:4px">月度收支目標</div>
-  <div class="summary-card" style="margin-bottom:10px">
-    <div class="summary-row">
-      <span class="summary-label">💼 每月收入目標</span>
-      <div style="display:flex;align-items:center;gap:4px">
-        <span style="color:var(--text2);font-size:14px">$</span>
-        <input class="budget-setting-input" type="number" id="incomeBudgetInput" inputmode="numeric" style="width:100px">
-      </div>
-    </div>
-    <div class="summary-row" style="border-bottom:none">
-      <span class="summary-label">💸 每月支出上限</span>
-      <div style="display:flex;align-items:center;gap:4px">
-        <span style="color:var(--text2);font-size:14px">$</span>
-        <input class="budget-setting-input" type="number" id="expenseBudgetInput" inputmode="numeric" style="width:100px">
-      </div>
-    </div>
-  </div>
-  <button class="btn-submit" style="margin-bottom:16px" onclick="saveIncomeBudgets()">儲存收支目標</button>
-
-  <div class="section-title">各帳戶月度預算</div>
-  <div id="budgetSettingsList"></div>
-  <button class="btn-submit" onclick="saveBudgets()">儲存帳戶預算</button>
-
-  <div class="section-title">類別管理</div>
-  <div class="summary-card" style="margin-bottom:8px">
-    <div class="summary-row" style="border-bottom:none;padding:0">
-      <span class="summary-label" style="font-size:12px;color:var(--text3)">可新增自訂類別（支出或收入），長按已有類別可刪除自訂類別。</span>
-    </div>
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-    <button class="btn-submit" style="margin-top:0;background:var(--danger)" onclick="openAddCatModal('expense')">＋ 新增支出類別</button>
-    <button class="btn-submit" style="margin-top:0;background:var(--safe);color:#111" onclick="openAddCatModal('income')">＋ 新增收入類別</button>
-  </div>
-
-  <div class="section-title">支出類別</div>
-  <div id="expenseCatList"></div>
-  <div class="section-title">收入類別</div>
-  <div id="incomeCatList"></div>
-
-  <div class="section-title">資料管理</div>
-  <div class="summary-card">
-    <div class="summary-row">
-      <span class="summary-label">匯出 CSV</span>
-      <button onclick="exportCSV()" style="background:rgba(108,99,255,.12);border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;">匯出</button>
-    </div>
-    <div class="summary-row">
-      <span class="summary-label">備份 JSON（跨裝置同步）</span>
-      <button onclick="exportJSON()" style="background:rgba(67,217,162,.12);border:1px solid var(--safe);color:var(--safe);border-radius:8px;padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;">備份</button>
-    </div>
-    <div class="summary-row">
-      <span class="summary-label">還原 JSON（從備份匯入）</span>
-      <button onclick="document.getElementById('importJsonInput').click()" style="background:rgba(253,121,168,.12);border:1px solid #fd79a8;color:#fd79a8;border-radius:8px;padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;">還原</button>
-    </div>
-    <div class="summary-row" style="border-bottom:none">
-      <span class="summary-label">清除所有記錄</span>
-      <button onclick="clearAllData()" style="background:rgba(255,77,109,.12);border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:6px 13px;font-size:12px;cursor:pointer;font-family:inherit;">清除</button>
-    </div>
-  </div>
-  <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importJSON(event)">
-</div>
-
-<!-- FAB -->
-<button class="fab" id="fabBtn" onclick="openAddModal()">＋</button>
-
-<!-- Bottom Nav -->
-<div class="bottom-nav">
-  <div class="nav-item active" id="nav-overview" onclick="switchTab('overview')"><span class="nav-icon">🏠</span><span class="nav-label">總覽</span></div>
-  <div class="nav-item" id="nav-transactions" onclick="switchTab('transactions')"><span class="nav-icon">📋</span><span class="nav-label">記帳</span></div>
-  <div class="nav-item" id="nav-analysis" onclick="switchTab('analysis')"><span class="nav-icon">📊</span><span class="nav-label">分析</span></div>
-  <div class="nav-item" id="nav-settings" onclick="switchTab('settings')"><span class="nav-icon">⚙️</span><span class="nav-label">設定</span></div>
-</div>
-
-<!-- Add Transaction Modal -->
-<div class="modal-overlay" id="addModal" onclick="handleModalBg(event,'addModal')">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h2>新增記錄</h2>
-    <div class="form-group">
-      <label class="form-label">類型</label>
-      <div class="type-toggle">
-        <button class="type-btn active-expense" id="typeExpense" onclick="setType('expense')">💸 支出</button>
-        <button class="type-btn" id="typeIncome" onclick="setType('income')">💰 收入</button>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">金額 (HKD)</label>
-      <div class="amount-input-wrap">
-        <span class="amount-prefix">$</span>
-        <input class="form-input" type="number" id="amountInput" placeholder="0.00" inputmode="decimal" step="0.01">
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">描述</label>
-      <input class="form-input" type="text" id="descInput" placeholder="例：超市買菜、外賣">
-    </div>
-    <div class="form-group">
-      <label class="form-label">類別</label>
-      <div class="cat-grid" id="catGrid"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">帳戶 / 信用卡</label>
-      <div class="card-select" id="cardSelect"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">日期</label>
-      <input class="form-input" type="date" id="dateInput">
-    </div>
-    <button class="btn-submit" onclick="addTransaction()">確認新增</button>
-  </div>
-</div>
-
-<!-- Add Category Modal -->
-<div class="modal-overlay" id="addCatModal" onclick="handleModalBg(event,'addCatModal')">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h2 id="addCatTitle">新增支出類別</h2>
-    <div class="form-group">
-      <label class="form-label">類別名稱</label>
-      <input class="form-input" type="text" id="newCatName" placeholder="例：住屋水電、薪金">
-    </div>
-    <div class="form-group">
-      <label class="form-label">選擇圖示</label>
-      <div class="emoji-grid" id="emojiGrid"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">顏色</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap" id="colorGrid"></div>
-    </div>
-    <button class="btn-submit" onclick="saveNewCategory()">新增類別</button>
-    <button class="btn-secondary" onclick="closeModal('addCatModal')">取消</button>
-  </div>
-</div>
-
-
-<!-- Edit Transaction Modal -->
-<div class="modal-overlay" id="editModal" onclick="handleModalBg(event,'editModal')">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h2>編輯記錄</h2>
-    <div class="form-group">
-      <label class="form-label">類型</label>
-      <div class="type-toggle">
-        <button class="type-btn active-expense" id="editTypeExpense" onclick="setEditType('expense')">💸 支出</button>
-        <button class="type-btn" id="editTypeIncome" onclick="setEditType('income')">💰 收入</button>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">金額 (HKD)</label>
-      <div class="amount-input-wrap">
-        <span class="amount-prefix">$</span>
-        <input class="form-input" type="number" id="editAmountInput" placeholder="0.00" inputmode="decimal" step="0.01">
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">描述</label>
-      <input class="form-input" type="text" id="editDescInput" placeholder="例：超市買菜、外賣">
-    </div>
-    <div class="form-group">
-      <label class="form-label">類別</label>
-      <div class="cat-grid" id="editCatGrid"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">帳戶 / 信用卡</label>
-      <div class="card-select" id="editCardSelect"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">日期</label>
-      <input class="form-input" type="date" id="editDateInput">
-    </div>
-    <button class="btn-submit" onclick="saveEditTransaction()">儲存修改</button>
-    <button class="btn-secondary" onclick="closeModal('editModal')">取消</button>
-  </div>
-</div>
-
-
-<!-- Cat Detail Modal -->
-<div class="modal-overlay" id="catDetailModal" onclick="handleModalBg(event,'catDetailModal')">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-      <span id="catDetailIcon" style="font-size:28px"></span>
-      <div>
-        <h2 id="catDetailTitle" style="margin-bottom:2px"></h2>
-        <div id="catDetailSub" style="font-size:12px;color:var(--text2)"></div>
-      </div>
-    </div>
-    <div id="catDetailTxns" class="txn-list"></div>
-    <button class="btn-secondary" style="margin-top:14px" onclick="closeModal('catDetailModal')">關閉</button>
-  </div>
-</div>
-
-<!-- Toast -->
-<div class="toast" id="toast"></div>
-
+<div class="modalback" id="txnModal"><div class="modal"><button class="close" onclick="closeModal('txnModal')">×</button><h2 id="txnTitle">新增記錄</h2><div class="sub">交易會即時影響錢袋與月底預測。</div><div id="txnForm"></div></div></div>
+<div class="modalback" id="simModal"><div class="modal"><button class="close" onclick="closeModal('simModal')">×</button><h2>買前試算</h2><div class="sub">不會儲存記錄，只顯示買後的保守可花金額。</div><div id="simForm"></div></div></div>
+<input id="importFile" class="hide" type="file" accept="application/json" onchange="previewImport(event)">
 <script>
-// ══════════════════════════════════════════════
-// DEFAULT DATA
-// ══════════════════════════════════════════════
-const DEFAULT_EXPENSE_CATS = [
-  { id:'online_shopping', label:'網購',     emoji:'🛍️', color:'#6c63ff', custom:false },
-  { id:'instalment',      label:'分期付款', emoji:'💳', color:'#fd79a8', custom:false },
-  { id:'dept_store',      label:'百貨購物', emoji:'🏬', color:'#e17055', custom:false },
-  { id:'food',            label:'餐飲',     emoji:'🍜', color:'#ff6584', custom:false },
-  { id:'fashion',         label:'衣服時裝', emoji:'👗', color:'#fd79a8', custom:false },
-  { id:'pet',             label:'寵物',     emoji:'🐱', color:'#ffd166', custom:false },
-  { id:'health',          label:'醫療健康', emoji:'💊', color:'#ff9f43', custom:false },
-  { id:'education',       label:'教育進修', emoji:'📚', color:'#00b894', custom:false },
-  { id:'transport',       label:'交通',     emoji:'🚇', color:'#4a90d9', custom:false },
-  { id:'digital',         label:'數碼訂閱', emoji:'📱', color:'#c9a227', custom:false },
-  { id:'grocery',         label:'超市日用', emoji:'🛒', color:'#43d9a2', custom:false },
-  { id:'utilities',       label:'住屋水電', emoji:'🏠', color:'#00cec9', custom:false },
-  { id:'travel',          label:'旅遊',     emoji:'✈️', color:'#0984e3', custom:false },
-  { id:'entertainment',   label:'娛樂文化', emoji:'🎬', color:'#a29bfe', custom:false },
-  { id:'tax',             label:'稅務',     emoji:'🏛️', color:'#e84393', custom:false },
-  { id:'transfer',        label:'個人轉帳', emoji:'🔄', color:'#636e72', custom:false },
-  { id:'other_exp',       label:'其他支出', emoji:'📌', color:'#b2bec3', custom:false },
+const V6_KEY='bt_v7_state'; const V6_VERSION=7;
+const PREVIOUS_KEYS=['bt_v6_state'];
+const CARDS=[['mox_bank','MOX 儲蓄','🏦'],['mox_cc','MOX Credit','💳'],['boc_master','BOC Master','🔵'],['boc_visa','BOC Visa','🔷'],['amex','AMEX','🟡'],['cash','BOC Saving','💰'],['cash2','現金','💵'],['octopus','八達通','🚌']];
+// v7 類別以「實際購買內容」為中心；商店和付款方式不再等同消費類別。
+const CATEGORIES=[
+ ['food_groceries','買餸／食材','🛒','daily_food','飲食'],['food_dining','日常外食','🍜','daily_food','飲食'],['food_social','朋友聚餐','🥂','daily_food','飲食'],['food_delivery','外賣／送餐','🛵','daily_food','飲食'],['food_coffee','咖啡／烘焙／甜點','☕','daily_food','飲食'],['food_alcohol','酒類','🍷','quick_spend','飲食'],
+ ['rent','租金','🏠','committed','住屋與固定'],['utilities','家居帳單／清潔','💡','committed','住屋與固定'],['household','家居日用品','🧻','other_living','住屋與固定'],['household_durable','家居耐用品／電器','🪑','irregular_reserve','住屋與固定'],
+ ['instalment','貸款／分期／稅款','🧾','committed','財務承諾'],['insurance','保險','🛡️','irregular_reserve','財務承諾'],['transfer','轉帳／還卡','↔️','other_living','資金動作'],['savings','儲蓄／投資轉入','🔒','other_living','資金動作'],
+ ['pet_daily','寵物日常','🐈','pet','寵物'],['pet_health','寵物醫療／美容','🐾','irregular_reserve','寵物'],
+ ['fashion','衣物／配飾','👕','quick_spend','個人生活'],['beauty','美容／護膚','🧴','quick_spend','個人生活'],['health','醫療／檢查／藥物','🩺','irregular_reserve','個人生活'],['nutrition','營養補充品','💊','quick_spend','個人生活'],
+ ['digital_content','內容／雲端訂閱','📺','quick_spend','數碼與娛樂'],['digital_tool','AI／學習工具','🧠','quick_spend','數碼與娛樂'],['game','手機遊戲','🎮','quick_spend','數碼與娛樂'],['entertainment','電影／活動／興趣','🎟️','quick_spend','數碼與娛樂'],['education','書籍／進修','📚','quick_spend','數碼與娛樂'],
+ ['gifts','禮物／人情／捐款','🎁','quick_spend','購物與人情'],['transport_ride','的士／網約車','🚕','transport','移動'],['transport_public','公共交通','🚇','transport','移動'],
+ ['travel_transport','旅行交通／住宿','✈️','irregular_reserve','旅行'],['travel_food','旅行餐飲','🍱','irregular_reserve','旅行'],['travel_shopping','手信／旅行購物','🧳','irregular_reserve','旅行'],['other','待覆核／其他','🔎','other_living','其他']
 ];
+function categoryOptions(selected){let groups={};CATEGORIES.filter(x=>!['transfer','savings'].includes(x[0])).forEach(x=>(groups[x[4]]||(groups[x[4]]=[])).push(x));return Object.entries(groups).map(([g,items])=>`<optgroup label="${g}">${items.map(x=>`<option value="${x[0]}" ${selected===x[0]?'selected':''}>${x[2]} ${x[1]}</option>`).join('')}</optgroup>`).join('')}
 
-const DEFAULT_INCOME_CATS = [
-  { id:'salary',      label:'薪金',     emoji:'💼', color:'#43d9a2', custom:false },
-  { id:'bonus',       label:'花紅',     emoji:'🎁', color:'#ffd166', custom:false },
-  { id:'interest',    label:'利息',     emoji:'🏦', color:'#00b894', custom:false },
-  { id:'refund',      label:'退款',     emoji:'↩️', color:'#74b9ff', custom:false },
-  { id:'other_inc',   label:'其他收入', emoji:'💰', color:'#a29bfe', custom:false },
+const DEF_WALLETS=[
+ {id:'committed',name:'已承諾付款',budget:16200,color:'#ff8a65',note:'租金、現有分期、基本帳單、清潔等'},
+ {id:'daily_food',name:'日常飲食',budget:10000,color:'#ffca5f',note:'買餸、食材、日常外食、飲品'},
+ {id:'pet',name:'寵物日常',budget:2000,color:'#f58bbb',note:'寵物基本照顧'},
+ {id:'transport',name:'交通',budget:2500,color:'#74b9ff',note:'必要交通'},
+ {id:'other_living',name:'其他生活需要',budget:2300,color:'#80d6b0',note:'電費、日用品、基本個人護理'},
+ {id:'quick_spend',name:'隨手花',budget:3000,color:'#a99dff',note:'非必要衣物、美妝、遊戲、娛樂、額外訂閱及社交額外部分'},
+ {id:'irregular_reserve',name:'不定期開支新增預留',budget:2000,color:'#60d9d1',note:'旅行、醫療、家電、寵物醫療等預留'},
+ {id:'buffer',name:'波動緩衝',budget:1000,color:'#aab2c4',note:'帳單波動或估算誤差'}
 ];
-
-const CARDS = [
-  { id:'mox_bank',   name:'MOX 儲蓄',   color:'#00c9a7', emoji:'🟢', defaultBudget:15000 },
-  { id:'mox_cc',     name:'MOX Credit', color:'#00a896', emoji:'💳', defaultBudget:5000  },
-  { id:'boc_master', name:'BOC Master', color:'#4a90d9', emoji:'🔵', defaultBudget:4000  },
-  { id:'boc_visa',   name:'BOC Visa',   color:'#2e6db4', emoji:'🔷', defaultBudget:3000  },
-  { id:'amex',       name:'AMEX',       color:'#c9a227', emoji:'🟡', defaultBudget:4000  },
-  { id:'cash',       name:'BOC Saving', color:'#74b9ff', emoji:'🏦', defaultBudget:4000  },
-  { id:'cash2',      name:'現金',       color:'#9090a8', emoji:'💵', defaultBudget:2000  },
-];
-
-const EMOJI_LIST = ['🏠','💡','🚿','🔌','🌊','🔥','📡','🛁','🪟','🚪','🧹','🧺',
-  '🍜','🍱','🥘','🍔','☕','🍰','🥗','🍣','🍕','🥩','🛒','🧃',
-  '🚇','🚌','🚗','✈️','🚢','🏍️','🚲','🛵',
-  '💊','🏥','👓','🦷','💉','🩺','🧬','🏋️',
-  '📚','🎓','✏️','📝','🖥️','📖','🔬','🎯',
-  '🎬','🎮','🎵','🎭','🎨','📷','🎪','🏆',
-  '👗','👟','👜','💍','🕶️','🧥','👒','💄',
-  '🐱','🐶','🐠','🐰','🦜','🐾','🏡','🌿',
-  '💼','💰','💵','🏦','📈','💳','🎁','🔄',
-  '🛍️','🏬','🛋️','🖼️','🧸','🎀','🧧','🎊',
-  '📌','📎','🔧','⚙️','🗂️','📦','🗃️','🔑',
-  '🌏','🗺️','🏖️','⛺','🎡','🎢','🎠','🏕️'];
-
-const COLOR_PALETTE = [
-  '#6c63ff','#ff6584','#43d9a2','#ffd166','#4a90d9','#ff9f43',
-  '#a29bfe','#fd79a8','#00cec9','#e17055','#00b894','#c9a227',
-  '#e84393','#636e72','#0984e3','#b2bec3','#d63031','#74b9ff',
-];
-
-// ══════════════════════════════════════════════
-// STATE & STORAGE
-// ══════════════════════════════════════════════
-let currentMonthOffset = 0;
-let selectedType = 'expense';
-let selectedCatId = 'food';
-let selectedCardId = 'mox_cc';
-let selectedDay = formatDate(new Date());
-let newCatType = 'expense';
-let selectedEmoji = '📌';
-let selectedColor = '#6c63ff';
-let editingTxnId = null;
-let editSelectedType = 'expense';
-let editSelectedCatId = 'food';
-let editSelectedCardId = 'mox_cc';
-let catDetailCatId = null;
-
-function loadData() { return JSON.parse(localStorage.getItem('bt_txns') || '[]'); }
-function saveData(d) { localStorage.setItem('bt_txns', JSON.stringify(d)); }
-function loadBudgets() {
-  const saved = JSON.parse(localStorage.getItem('bt_budgets') || '{}');
-  const r = {};
-  CARDS.forEach(c => { r[c.id] = saved[c.id] !== undefined ? saved[c.id] : c.defaultBudget; });
-  return r;
+let currentMonthOffset=0, activePage='overview', editingId=null, draftType='expense', importCandidate=null;
+function uid(){return 't_'+Date.now()+'_'+Math.random().toString(16).slice(2)}
+function money(v){return 'HK$'+Number(v||0).toLocaleString('en-HK',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function shortMoney(v){return 'HK$'+Math.round(Number(v||0)).toLocaleString('en-HK')}
+function localDate(d=new Date()){const z=d.getTimezoneOffset();return new Date(d-z*60000).toISOString().slice(0,10)}
+function monthKey(off=currentMonthOffset){let d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);return d.toISOString().slice(0,7)}
+function isMonth(d,off=currentMonthOffset){return (d||'').slice(0,7)===monthKey(off)}
+function cat(id){return CATEGORIES.find(x=>x[0]===id)||['other','其他','📌','other_living']}
+function defaultWalletFor(state,id){return state.settings.categoryDefaults?.[id]||cat(id)[3]}
+function wallet(state,id){return state.wallets.find(x=>x.id===id)||{id,name:id,budget:0,color:'#999'} }
+function cardName(id){let x=CARDS.find(x=>x[0]===id);return x?x[2]+' '+x[1]:id}
+function loadLegacy(){try{return JSON.parse(localStorage.getItem('bt_txns')||'[]')}catch(e){return []}}
+function legacyCats(){try{return JSON.parse(localStorage.getItem('bt_exp_cats')||'[]')}catch(e){return []}}
+function mapLegacyCategory(t){
+ const n=(t.desc||'').toLowerCase(), id=t.category||'';
+ // Always preserve non-consumption movements before using description heuristics.
+ if(id==='transfer'||t.type==='transfer')return 'transfer';
+ if(t.type==='income'||id==='refund')return 'other';
+ if(/零存整富|每月儲蓄|儲蓄目標|存款/.test(n))return 'savings';
+ if(/student loan|government load|govent load|salary tax|薪俸稅|分期|repayment|loan|\d+\/\d+.*手術|手術.*\d+\s*(of|\/)\s*\d+/.test(n))return 'instalment';
+ if(/租金/.test(n))return 'rent';
+ if(/insurance|保險/.test(n))return 'insurance';
+ if(/八達通|octopus|巴士|港鐵|mtr/.test(n))return 'transport_public';
+ if(/uber|taxi|的士|uder/.test(n))return 'transport_ride';
+ if(/pat vet|獸醫|手術|剪毛|vet|寵物醫/.test(n))return 'pet_health';
+ if(/貓|cat|pet|貓糧|貓砂|罐頭|乾糧|寵物/.test(n)||id==='pet')return 'pet_daily';
+ if(/iherb|i herb|維他命|營養|cgm/.test(n))return 'nutrition';
+ if(/中醫|洗牙|檢查|telfast|隱形眼鏡|contact lens|cons|藥/.test(n))return 'health';
+ if(/剪髮|護膚|眉粉|chanel|龍豐/.test(n))return 'beauty';
+ if(/uniqlo|cos|muji|外套|衣服|時裝|sneakers|catalog|手鏈/.test(n)||id==='fashion')return 'fashion';
+ if(/monica|sololearn|ai |token|python learning/.test(n))return 'digital_tool';
+ if(/youtube|patreon|prime video|icloud|google.*storage|capcut|危險人物|台長|小醉俠|老肉/.test(n)||id==='digital')return 'digital_content';
+ if(/homeescape|pikmin|遊戲|google game|game/.test(n))return 'game';
+ if(/movie|電影|蜘蛛俠|chilkawa|烹飪課|cooking class/.test(n)||id==='entertainment')return 'entertainment';
+ if(/book|買書|amazon books|進修/.test(n)||id==='education')return 'education';
+ if(/紅十字|捐款|花籃|gift|送禮/.test(n))return 'gifts';
+ if(/機票|酒店|booking|旅行兌換現金|旅遊保險/.test(n))return 'travel_transport';
+ if(/手信|藥妝|鐵壺|鯛魚刨刀/.test(n))return 'travel_shopping';
+ if(/福岡|旅行.*(早餐|午餐|晚餐)|旅遊.*(早餐|午餐|晚餐)/.test(n))return 'travel_food';
+ if(/汽酒|wine|啤|whisk|beer|enoteca|cocktail|dicky wine/.test(n))return 'food_alcohol';
+ if(/with (dicky|moka|jack|kaman|cherry|helen|henry)|city super friend|聚餐|朋友飯/.test(n))return 'food_social';
+ if(/food\s*panda|foodpanda|deliveroo|外賣/.test(n))return 'food_delivery';
+ if(/bakehouse|gelato|coffee|咖啡|蛋糕|甜點|tea break/.test(n))return 'food_coffee';
+ if(/^買餸$|惠康|百佳|market place|mkt red|citysuper|city.?super|凍肉|海味|參茸|水果|生果|^食物$|^食品$|肉食|瑪莎/.test(n)||id==='grocery')return 'food_groceries';
+ if(/^(lunch|dinner|breakfast)|lunch |dinner |早餐|晚餐|午餐|delicious eatery|sushiro|pizza|eatery|restaurant|麵|食堂|火鍋/.test(n)||id==='food')return 'food_dining';
+ if(/電費|clp|csl|boardband|broadband|netvigator|now tv|網上行|清潔/.test(n)||id==='utilities')return 'utilities';
+ if(/壓力煲|拖板|ikea|鍵盤|keyboard|cctv|榨汁機|家電/.test(n))return 'household_durable';
+ if(/家庭用品|日用品|紙巾|喉糖|neon|hktv mall|雜貨/.test(n)||id==='dept_store')return 'household';
+ if(id==='online_shopping')return 'other';
+ return 'other'
 }
-function saveBudgetData(d) { localStorage.setItem('bt_budgets', JSON.stringify(d)); }
-function loadIncomeBudget() { return parseFloat(localStorage.getItem('bt_income_budget') || '52000'); }
-function saveIncomeBudget(v) { localStorage.setItem('bt_income_budget', String(v)); }
-function loadExpenseBudget() { return parseFloat(localStorage.getItem('bt_expense_budget') || '40000'); }
-function saveExpenseBudget(v) { localStorage.setItem('bt_expense_budget', String(v)); }
-
-function loadExpenseCats() {
-  const custom = JSON.parse(localStorage.getItem('bt_exp_cats') || '[]');
-  return [...DEFAULT_EXPENSE_CATS, ...custom];
+function migratedType(t,c){return t.type==='income'?'income':(['transfer','savings'].includes(c)?'transfer':'expense')}
+function migrateLegacy(){const old=loadLegacy(); const tx=old.map(t=>{let c=mapLegacyCategory(t), type=migratedType(t,c);return {id:'legacy_'+t.id,type,status:'paid',amount:+t.amount||0,personalAmount:+t.amount||0,desc:t.desc||'',date:t.date||localDate(),categoryId:c,occasion:c==='food_social'?'社交':(/^travel_/.test(c)?'旅行':'日常'),paymentMethod:t.card||'mox_bank',allocations:type==='expense'?[{walletId:cat(c)[3],amount:+t.amount||0}]:[],linkedTxnId:null,needsReview:true,legacy:{id:t.id,category:t.category||'',card:t.card||''}}}); return tx}
+function defaultState(){return {version:V6_VERSION,createdAt:new Date().toISOString(),settings:{income:53000,mandatorySavings:10000,targetReserve:4000,minReserve:3000,mealBaseline:200,octopusMode:'actual_use',currency:'HKD',categoryDefaults:{}},wallets:JSON.parse(JSON.stringify(DEF_WALLETS)),transactions:[],customCategories:[],migration:{legacyMigrated:false,reviewCount:0}}}
+function migrateV6State(s){
+ s.transactions=(s.transactions||[]).map(t=>{
+   const original=t.legacy?{...t.legacy,desc:t.desc,type:t.type}:t;
+   const oldGeneric=['food_dining','groceries','transport','pet','travel','digital','utilities','household','other','fashion','beauty','health','education','game','rent','instalment'];
+   const shouldMap=t.needsReview||oldGeneric.includes(t.categoryId)||!CATEGORIES.some(c=>c[0]===t.categoryId);
+   if(!shouldMap)return t;
+   const c=mapLegacyCategory({...original,desc:t.desc,type:t.type,category:t.legacy?.category||t.categoryId});
+   const occasion=c==='food_social'?'社交':(/^travel_/.test(c)?'旅行':(t.occasion||'日常'));
+   const type=migratedType(t,c); return {...t,type,categoryId:c,occasion,allocations:(type==='expense'?(t.allocations||[]).map((a,i)=>i===0?{...a,walletId:cat(c)[3]}:a):[])};
+ });
+ s.migration={...(s.migration||{}),categoryV7Migrated:true}; return s
 }
-function loadIncomeCats() {
-  const custom = JSON.parse(localStorage.getItem('bt_inc_cats') || '[]');
-  return [...DEFAULT_INCOME_CATS, ...custom];
-}
-function saveCustomExpenseCats(cats) { localStorage.setItem('bt_exp_cats', JSON.stringify(cats.filter(c=>c.custom))); }
-function saveCustomIncomeCats(cats) { localStorage.setItem('bt_inc_cats', JSON.stringify(cats.filter(c=>c.custom))); }
-
-function getCatById(id) {
-  return [...loadExpenseCats(), ...loadIncomeCats()].find(c => c.id === id)
-    || { id:'other_exp', label:'其他', emoji:'📌', color:'#b2bec3' };
-}
-function getCardById(id) { return CARDS.find(c => c.id === id) || CARDS[0]; }
-
-// ══════════════════════════════════════════════
-// DATE UTILS
-// ══════════════════════════════════════════════
-function formatDate(d) { return d.toISOString().split('T')[0]; }
-
-function getMonthRange(offset = 0) {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth() + offset;
-  const start = new Date(y, m, 1);
-  const end = new Date(y, m + 1, 0, 23, 59, 59, 999);
-  return { start, end, year: start.getFullYear(), month: start.getMonth() };
-}
-
-function isInMonth(dateStr, offset = 0) {
-  const { start, end } = getMonthRange(offset);
-  const d = new Date(dateStr);
-  return d >= start && d <= end;
-}
-
-function getMonthDates(offset = 0) {
-  const { start, year, month } = getMonthRange(offset);
-  const days = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: days }, (_, i) => {
-    const d = new Date(year, month, i + 1);
-    return d;
-  });
-}
-
-function updateMonthLabel() {
-  const lbl = document.getElementById('monthLabel');
-  if (currentMonthOffset === 0) { lbl.textContent = '本月'; return; }
-  if (currentMonthOffset === -1) { lbl.textContent = '上月'; return; }
-  const { start } = getMonthRange(currentMonthOffset);
-  lbl.textContent = `${start.getFullYear()}/${start.getMonth()+1}`;
-}
-
-function changeMonth(dir) {
-  currentMonthOffset += dir;
-  if (currentMonthOffset > 0) currentMonthOffset = 0;
-  updateMonthLabel();
-  renderOverview();
-}
-
-// ══════════════════════════════════════════════
-// RENDER OVERVIEW
-// ══════════════════════════════════════════════
-function renderOverview() {
-  renderHero();
-  renderMTD();
-  renderBudgetCards();
-  renderDayStrip();
-  renderDayTxns();
-}
-
-function renderHero() {
-  const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  const totalBudget = loadExpenseBudget(); // Use monthly expense limit from settings
-  const incomeBudget = loadIncomeBudget();
-  const spent = txns.reduce((s, t) => s + t.amount, 0);
-  const remaining = totalBudget - spent;
-  document.getElementById('heroBalance').textContent = `$${remaining.toLocaleString()}`;
-  document.getElementById('heroBalance').style.color = remaining < 0 ? 'var(--danger)' : remaining < totalBudget * 0.2 ? 'var(--warning)' : 'var(--text)';
-  document.getElementById('heroSub').textContent = `已用 $${spent.toLocaleString()} / 月支出上限 $${totalBudget.toLocaleString()} · 月收入 $${incomeBudget.toLocaleString()}`;
-}
-
-function renderMTD() {
-  const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  const totalBudget = loadExpenseBudget(); // Use monthly expense limit from settings
-  const spent = txns.reduce((s, t) => s + t.amount, 0);
-  const pct = Math.min(100, totalBudget > 0 ? (spent / totalBudget) * 100 : 0);
-
-  const now = new Date();
-  const { year, month } = getMonthRange(currentMonthOffset);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const currentDay = currentMonthOffset === 0 ? now.getDate() : daysInMonth;
-  const dayPct = (currentDay / daysInMonth) * 100;
-
-  const color = pct > dayPct + 15 ? 'var(--danger)' : pct > dayPct ? 'var(--warning)' : 'var(--safe)';
-
-  document.getElementById('mtdUsed').textContent = `$${spent.toLocaleString()}`;
-  document.getElementById('mtdBudget').textContent = `$${totalBudget.toLocaleString()}`;
-  document.getElementById('mtdFill').style.width = pct + '%';
-  document.getElementById('mtdFill').style.background = color;
-  document.getElementById('mtdDayMarker').style.left = dayPct + '%';
-  document.getElementById('mtdDays').textContent = `今日第 ${currentDay} 天 / 共 ${daysInMonth} 天 · 預算應已用 ${dayPct.toFixed(0)}%，實際已用 ${pct.toFixed(0)}%`;
-}
-
-function renderBudgetCards() {
-  const monthTxns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  const budgets = loadBudgets();
-  const container = document.getElementById('budgetCards');
-  container.innerHTML = CARDS.map(card => {
-    const mtdSpent = monthTxns.filter(t => t.card === card.id).reduce((s, t) => s + t.amount, 0);
-    const budget = budgets[card.id];
-    const remaining = budget - mtdSpent;
-    const pct = Math.min(100, budget > 0 ? (mtdSpent / budget) * 100 : 0);
-    const sc = pct >= 90 ? 'danger' : pct >= 70 ? 'warning' : 'safe';
-    const fc = pct >= 90 ? 'var(--danger)' : pct >= 70 ? 'var(--warning)' : card.color;
-    const remColor = remaining < 0 ? 'var(--danger)' : remaining < budget * 0.2 ? 'var(--warning)' : 'var(--safe)';
-    return `<div class="budget-card ${sc}">
-      <div class="card-accent" style="background:${card.color}"></div>
-      <span class="card-icon">${card.emoji}</span>
-      <div class="card-name">${card.name}</div>
-      <div class="card-remaining" style="color:${remColor};font-size:16px">${remaining >= 0 ? '$' + remaining.toLocaleString() : '-$' + Math.abs(remaining).toLocaleString()}</div>
-      <div class="card-total">本月已用 $${mtdSpent.toLocaleString()} / $${budget.toLocaleString()}</div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${fc}"></div></div>
-    </div>`;
-  }).join('');
-}
-
-function renderDayStrip() {
-  const txns = loadData();
-  const today = formatDate(new Date());
-  const dayNames = ['日','一','二','三','四','五','六'];
-
-  // Find the Monday of the week containing the reference day
-  const now = new Date();
-  const { year, month } = getMonthRange(currentMonthOffset);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  // Reference date: today for current month, last day for past months
-  let refDate;
-  if (currentMonthOffset === 0) {
-    refDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  } else {
-    refDate = new Date(year, month, daysInMonth);
-  }
-
-  // Find Monday of the week containing refDate (week starts Monday)
-  const dow = refDate.getDay(); // 0=Sun,1=Mon,...,6=Sat
-  const daysFromMon = (dow === 0) ? 6 : dow - 1; // days since Monday
-  const monday = new Date(refDate);
-  monday.setDate(refDate.getDate() - daysFromMon);
-
-  // Build 7-day array Mon-Sun
-  const show = Array.from({length: 7}, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return d;
-  });
-
-  const strip = document.getElementById('weekStrip');
-  strip.innerHTML = show.map(d => {
-    // Format date using local time to avoid UTC offset bug
-    const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    const hasTxn = txns.some(t => t.date === ds);
-    const isToday = ds === today;
-    const isSelected = ds === selectedDay;
-    const isFuture = d > new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    // Style: active=selected, today=highlighted, no-record=dim, future=very dim
-    let chipClass = 'day-chip';
-    if (isSelected) chipClass += ' active';
-    else if (isFuture) chipClass += ' future-day';
-    else if (!hasTxn) chipClass += ' no-record';
-    return `<div class="${chipClass}" onclick="selectDay('${ds}')">
-      <div class="day-name">${dayNames[d.getDay()]}</div>
-      <div class="day-num">${d.getDate()}</div>
-      <div class="day-dot ${hasTxn ? '' : 'hidden'}"></div>
-    </div>`;
-  }).join('');
-}
-
-function selectDay(ds) {
-  selectedDay = ds;
-  renderDayStrip();
-  renderDayTxns();
-}
-
-function renderDayTxns() {
-  const txns = loadData().filter(t => t.date === selectedDay);
-  const container = document.getElementById('todayTxns');
-  if (!txns.length) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>此日暫無記錄<br>點擊 ＋ 新增</p></div>`;
-    return;
-  }
-  container.innerHTML = txns.slice().reverse().map(t => txnHTML(t)).join('');
-}
-
-function txnHTML(t) {
-  const cat = getCatById(t.category);
-  const card = getCardById(t.card);
-  const sign = t.type === 'expense' ? '-' : '+';
-  const cls = t.type === 'expense' ? 'expense' : 'income';
-  return `<div class="txn-item" onclick="toggleDelete(this)">
-    <div class="txn-icon" style="background:${cat.color}22">${cat.emoji}</div>
-    <div class="txn-info">
-      <div class="txn-desc">${t.desc || cat.label}</div>
-      <div class="txn-meta">${t.date} · ${card.name} · ${cat.label}</div>
-    </div>
-    <div class="txn-amount ${cls}">${sign}$${t.amount.toLocaleString()}</div>
-    <button class="txn-copy" onclick="copyTxn('${t.id}',event)" title="複製">⧉</button>
-    <button class="txn-edit" onclick="openEditModal('${t.id}',event)" title="編輯">✏️</button>
-    <button class="txn-delete" onclick="deleteTxn('${t.id}',event)" title="刪除">✕</button>
-  </div>`;
-}
-
-function toggleDelete(el) { el.classList.toggle('show-delete'); }
-
-function deleteTxn(id, e) {
-  e.stopPropagation();
-  saveData(loadData().filter(t => t.id !== id));
-  renderOverview();
-  renderAllTxns();
-  showToast('已刪除記錄');
-}
-
-function copyTxn(id, e) {
-  e.stopPropagation();
-  const orig = loadData().find(t => t.id === id);
-  if (!orig) return;
-  // Open edit modal pre-filled with copied data (new id, today's date)
-  editingTxnId = null; // null = new record (copy mode)
-  editSelectedType = orig.type;
-  editSelectedCatId = orig.category;
-  editSelectedCardId = orig.card;
-  document.getElementById('editAmountInput').value = orig.amount;
-  document.getElementById('editDescInput').value = orig.desc || '';
-  document.getElementById('editDateInput').value = formatDate(new Date());
-  document.getElementById('editModal').querySelector('h2').textContent = '複製記錄';
-  setEditType(orig.type);
-  // Override cat/card selection after setEditType resets them
-  editSelectedCatId = orig.category;
-  editSelectedCardId = orig.card;
-  renderEditCatGrid();
-  renderEditCardSelect();
-  document.getElementById('editModal').classList.add('show');
-}
-
-// ══════════════════════════════════════════════
-// RENDER TRANSACTIONS TAB
-// ══════════════════════════════════════════════
-function renderAllTxns() {
-  const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset));
-  const income = txns.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const expense = txns.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-
-  document.getElementById('txnMonthSummary').innerHTML = `
-    <div class="summary-row"><span class="summary-label">本月收入</span><span class="summary-value income">+$${income.toLocaleString()}</span></div>
-    <div class="summary-row"><span class="summary-label">本月支出</span><span class="summary-value expense">-$${expense.toLocaleString()}</span></div>
-    <div class="summary-row" style="border-bottom:none"><span class="summary-label">結餘</span><span class="summary-value ${income-expense>=0?'income':'expense'}">${income-expense>=0?'+':''} $${(income-expense).toLocaleString()}</span></div>`;
-
-  const container = document.getElementById('allTxns');
-  if (!txns.length) {
-    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>本月暫無記錄</p></div>`;
-    return;
-  }
-  container.innerHTML = txns.slice().sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).map(t => txnHTML(t)).join('');
-}
-
-// ══════════════════════════════════════════════
-// RENDER ANALYSIS
-// ══════════════════════════════════════════════
-function renderAnalysis() {
-  const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense');
-  renderDonut(txns);
-  renderCatSpendCards(txns);
-  renderLineChart(txns);
-}
-
-function renderDonut(txns) {
-  const canvas = document.getElementById('donutChart');
-  const ctx = canvas.getContext('2d');
-  const legend = document.getElementById('donutLegend');
-  const catMap = {};
-  txns.forEach(t => { catMap[t.category] = (catMap[t.category] || 0) + t.amount; });
-  const total = Object.values(catMap).reduce((s, v) => s + v, 0);
-  const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]).slice(0, 7);
-  ctx.clearRect(0, 0, 120, 120);
-  if (!total) {
-    ctx.fillStyle = '#2e2e3e'; ctx.beginPath(); ctx.arc(60,60,50,0,Math.PI*2); ctx.fill();
-    legend.innerHTML = '<div style="color:var(--text3);font-size:12px">暫無數據</div>';
-    return;
-  }
-  let angle = -Math.PI / 2;
-  entries.forEach(([catId, val]) => {
-    const cat = getCatById(catId);
-    const slice = (val / total) * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(60,60); ctx.arc(60,60,52,angle,angle+slice); ctx.closePath();
-    ctx.fillStyle = cat.color; ctx.fill();
-    angle += slice;
-  });
-  ctx.beginPath(); ctx.arc(60,60,32,0,Math.PI*2); ctx.fillStyle='#1a1a22'; ctx.fill();
-  ctx.fillStyle='#e8e8f0'; ctx.font='bold 12px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText('$'+(total>=1000?(total/1000).toFixed(1)+'k':total), 60, 60);
-  legend.innerHTML = entries.map(([catId, val]) => {
-    const cat = getCatById(catId);
-    return `<div class="legend-item"><div class="legend-dot" style="background:${cat.color}"></div><span class="legend-name">${cat.emoji} ${cat.label}</span><span class="legend-pct" style="color:${cat.color}">${Math.round(val/total*100)}%</span></div>`;
-  }).join('');
-}
-
-function renderCatSpendCards(txns) {
-  const catMap = {};
-  txns.forEach(t => { catMap[t.category] = (catMap[t.category] || 0) + t.amount; });
-  const total = Object.values(catMap).reduce((s, v) => s + v, 0);
-  const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-  const container = document.getElementById('catSpendCards');
-  if (!entries.length) {
-    container.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:10px">本月暫無支出記錄</div>';
-    return;
-  }
-  container.innerHTML = entries.map(([catId, amt]) => {
-    const cat = getCatById(catId);
-    const pct = total > 0 ? Math.round(amt / total * 100) : 0;
-    return `<div class="budget-card safe" style="cursor:pointer" onclick="openCatDetail('${catId}')">
-      <div class="card-accent" style="background:${cat.color}"></div>
-      <span class="card-icon">${cat.emoji}</span>
-      <div class="card-name">${cat.label}</div>
-      <div class="card-remaining" style="color:${cat.color};font-size:16px">$${amt.toLocaleString()}</div>
-      <div class="card-total">${pct}% · 點擊查看明細</div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${cat.color}"></div></div>
-    </div>`;
-  }).join('');
-}
-
-function openCatDetail(catId) {
-  catDetailCatId = catId;
-  const cat = getCatById(catId);
-  const txns = loadData().filter(t => isInMonth(t.date, currentMonthOffset) && t.type === 'expense' && t.category === catId);
-  const total = txns.reduce((s, t) => s + t.amount, 0);
-
-  document.getElementById('catDetailIcon').textContent = cat.emoji;
-  document.getElementById('catDetailTitle').textContent = cat.label;
-  document.getElementById('catDetailSub').textContent = `本月共 ${txns.length} 筆 · 合計 $${total.toLocaleString()}`;
-  document.getElementById('catDetailTitle').style.color = cat.color;
-
-  const container = document.getElementById('catDetailTxns');
-  if (!txns.length) {
-    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>本月暫無此類別記錄</p></div>';
-  } else {
-    container.innerHTML = txns.slice().sort((a,b) => b.date.localeCompare(a.date)).map(t => txnHTML(t)).join('');
-  }
-  document.getElementById('catDetailModal').classList.add('show');
-}
-
-function renderLineChart(txns) {
-  const canvas = document.getElementById('lineChart');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-  const { year, month } = getMonthRange(currentMonthOffset);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const daily = Array(daysInMonth).fill(0);
-  txns.forEach(t => {
-    const d = new Date(t.date).getDate();
-    if (d >= 1 && d <= daysInMonth) daily[d-1] += t.amount;
-  });
-  const maxVal = Math.max(...daily, 100);
-  const padL=8, padR=8, padT=16, padB=28;
-  const chartW = W-padL-padR, chartH = H-padT-padB;
-  const step = chartW / Math.max(daysInMonth-1, 1);
-  ctx.strokeStyle='#2e2e3e'; ctx.lineWidth=1;
-  [0,.5,1].forEach(f => {
-    const y = padT + chartH*(1-f);
-    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
-  });
-  const pts = daily.map((v,i) => ({ x: padL + i*step, y: padT + chartH*(1 - v/maxVal) }));
-  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-  pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-  ctx.lineTo(pts[pts.length-1].x, padT+chartH); ctx.lineTo(pts[0].x, padT+chartH); ctx.closePath();
-  ctx.fillStyle='rgba(108,99,255,.12)'; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-  pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-  ctx.strokeStyle='#6c63ff'; ctx.lineWidth=2; ctx.stroke();
-  // Show labels for every 5th day
-  pts.forEach((p, i) => {
-    if (daily[i] > 0) {
-      ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2);
-      ctx.fillStyle='#6c63ff'; ctx.fill();
-    }
-    if ((i+1) % 5 === 0 || i === 0 || i === daysInMonth-1) {
-      ctx.fillStyle='#5a5a70'; ctx.font='9px -apple-system,sans-serif'; ctx.textAlign='center';
-      ctx.fillText(i+1, p.x, H-6);
-    }
-  });
-}
-
-// ══════════════════════════════════════════════
-// RENDER SETTINGS
-// ══════════════════════════════════════════════
-function renderSettings() {
-  const budgets = loadBudgets();
-  document.getElementById('incomeBudgetInput').value = loadIncomeBudget();
-  document.getElementById('expenseBudgetInput').value = loadExpenseBudget();
-  document.getElementById('budgetSettingsList').innerHTML = CARDS.map(card => `
-    <div class="budget-setting-item">
-      <div class="budget-dot" style="background:${card.color}"></div>
-      <div class="budget-setting-info">
-        <div class="budget-setting-name">${card.emoji} ${card.name}</div>
-        <div class="budget-setting-sub">月預算</div>
-      </div>
-      <input class="budget-setting-input" type="number" id="budget_${card.id}" value="${budgets[card.id]}" inputmode="numeric">
-    </div>`).join('');
-
-  renderCatLists();
-}
-
-function saveIncomeBudgets() {
-  const incVal = parseFloat(document.getElementById('incomeBudgetInput').value);
-  const expVal = parseFloat(document.getElementById('expenseBudgetInput').value);
-  if (!isNaN(incVal) && incVal >= 0) saveIncomeBudget(incVal);
-  if (!isNaN(expVal) && expVal >= 0) saveExpenseBudget(expVal);
-  renderOverview();
-  showToast('✅ 收支目標已儲存');
-}
-
-function saveBudgets() {
-  const data = {};
-  CARDS.forEach(c => {
-    const el = document.getElementById('budget_'+c.id);
-    const val = el ? parseFloat(el.value) : NaN;
-    data[c.id] = (!isNaN(val) && val >= 0) ? val : c.defaultBudget;
-  });
-  saveBudgetData(data);
-  renderOverview();
-  const budgets = loadBudgets();
-  CARDS.forEach(c => {
-    const el = document.getElementById('budget_'+c.id);
-    if (el) el.value = budgets[c.id];
-  });
-  showToast('✅ 帳戶預算已儲存');
-}
-
-function renderCatLists() {
-  const expCats = loadExpenseCats();
-  const incCats = loadIncomeCats();
-
-  document.getElementById('expenseCatList').innerHTML = expCats.map(cat => `
-    <div class="cat-manage-item">
-      <div class="cat-manage-emoji">${cat.emoji}</div>
-      <div class="cat-manage-info">
-        <div class="cat-manage-name" style="color:${cat.color}">${cat.label}</div>
-        <div class="cat-manage-type">${cat.custom ? '自訂類別' : '預設類別'}</div>
-      </div>
-      <button class="cat-manage-del" onclick="deleteCustomCat('${cat.id}','expense')" ${cat.custom ? '' : 'disabled'} title="${cat.custom ? '刪除' : '預設類別不可刪除'}">✕</button>
-    </div>`).join('');
-
-  document.getElementById('incomeCatList').innerHTML = incCats.map(cat => `
-    <div class="cat-manage-item">
-      <div class="cat-manage-emoji">${cat.emoji}</div>
-      <div class="cat-manage-info">
-        <div class="cat-manage-name" style="color:${cat.color}">${cat.label}</div>
-        <div class="cat-manage-type">${cat.custom ? '自訂類別' : '預設類別'}</div>
-      </div>
-      <button class="cat-manage-del" onclick="deleteCustomCat('${cat.id}','income')" ${cat.custom ? '' : 'disabled'} title="${cat.custom ? '刪除' : '預設類別不可刪除'}">✕</button>
-    </div>`).join('');
-}
-
-function deleteCustomCat(id, type) {
-  if (!confirm('確認刪除此類別？')) return;
-  if (type === 'expense') {
-    const cats = loadExpenseCats().filter(c => c.id !== id);
-    saveCustomExpenseCats(cats);
-  } else {
-    const cats = loadIncomeCats().filter(c => c.id !== id);
-    saveCustomIncomeCats(cats);
-  }
-  renderCatLists();
-  showToast('類別已刪除');
-}
-
-// ══════════════════════════════════════════════
-// ADD CATEGORY MODAL
-// ══════════════════════════════════════════════
-function openAddCatModal(type) {
-  newCatType = type;
-  selectedEmoji = type === 'income' ? '💰' : '📌';
-  selectedColor = type === 'income' ? '#43d9a2' : '#6c63ff';
-  document.getElementById('addCatTitle').textContent = type === 'income' ? '新增收入類別' : '新增支出類別';
-  document.getElementById('newCatName').value = '';
-
-  // Emoji grid
-  document.getElementById('emojiGrid').innerHTML = EMOJI_LIST.map(e =>
-    `<div class="emoji-opt ${e===selectedEmoji?'selected':''}" onclick="selectEmoji('${e}')">${e}</div>`
-  ).join('');
-
-  // Color grid
-  document.getElementById('colorGrid').innerHTML = COLOR_PALETTE.map(c =>
-    `<div onclick="selectColor('${c}')" style="width:28px;height:28px;border-radius:8px;background:${c};cursor:pointer;border:3px solid ${c===selectedColor?'#fff':'transparent'};transition:border-color .15s" id="col_${c.replace('#','')}"></div>`
-  ).join('');
-
-  document.getElementById('addCatModal').classList.add('show');
-}
-
-function selectEmoji(e) {
-  selectedEmoji = e;
-  document.querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('selected'));
-  event.target.classList.add('selected');
-}
-
-function selectColor(c) {
-  selectedColor = c;
-  document.querySelectorAll('#colorGrid > div').forEach(el => {
-    el.style.borderColor = el.style.background === c ? '#fff' : 'transparent';
-  });
-  // Re-render to update border
-  document.getElementById('colorGrid').innerHTML = COLOR_PALETTE.map(col =>
-    `<div onclick="selectColor('${col}')" style="width:28px;height:28px;border-radius:8px;background:${col};cursor:pointer;border:3px solid ${col===c?'#fff':'transparent'};transition:border-color .15s"></div>`
-  ).join('');
-}
-
-function saveNewCategory() {
-  const name = document.getElementById('newCatName').value.trim();
-  if (!name) { showToast('⚠️ 請輸入類別名稱'); return; }
-  const newCat = {
-    id: 'custom_' + Date.now(),
-    label: name,
-    emoji: selectedEmoji,
-    color: selectedColor,
-    custom: true,
-  };
-  if (newCatType === 'expense') {
-    const cats = loadExpenseCats();
-    cats.push(newCat);
-    saveCustomExpenseCats(cats);
-  } else {
-    const cats = loadIncomeCats();
-    cats.push(newCat);
-    saveCustomIncomeCats(cats);
-  }
-  closeModal('addCatModal');
-  renderCatLists();
-  showToast(`✅ 已新增「${name}」類別`);
-}
-
-// ══════════════════════════════════════════════
-// ADD TRANSACTION MODAL
-// ══════════════════════════════════════════════
-function openAddModal() {
-  document.getElementById('dateInput').value = formatDate(new Date());
-  document.getElementById('amountInput').value = '';
-  document.getElementById('descInput').value = '';
-  setType('expense');
-  document.getElementById('addModal').classList.add('show');
-}
-
-function handleModalBg(e, id) {
-  if (e.target === document.getElementById(id)) closeModal(id);
-}
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-
-function setType(type) {
-  selectedType = type;
-  document.getElementById('typeExpense').className = 'type-btn' + (type==='expense'?' active-expense':'');
-  document.getElementById('typeIncome').className = 'type-btn' + (type==='income'?' active-income':'');
-  // Default category
-  if (type === 'expense') selectedCatId = 'food';
-  else selectedCatId = 'salary';
-  renderCatGrid();
-  renderCardSelect();
-}
-
-function renderCatGrid() {
-  const cats = selectedType === 'expense' ? loadExpenseCats() : loadIncomeCats();
-  document.getElementById('catGrid').innerHTML = cats.map(c =>
-    `<button class="cat-btn ${c.id===selectedCatId?'active':''}" onclick="selectCat('${c.id}')">
-      <span class="cat-emoji">${c.emoji}</span>
-      <span class="cat-label">${c.label}</span>
-    </button>`
-  ).join('');
-}
-
-function selectCat(id) { selectedCatId = id; renderCatGrid(); }
-
-function renderCardSelect() {
-  document.getElementById('cardSelect').innerHTML = CARDS.map(c =>
-    `<button class="card-btn ${c.id===selectedCardId?'active':''}" onclick="selectCard('${c.id}')">
-      <div class="card-dot" style="background:${c.color}"></div>
-      <span class="card-btn-name">${c.name}</span>
-    </button>`
-  ).join('');
-}
-
-function selectCard(id) { selectedCardId = id; renderCardSelect(); }
-
-function addTransaction() {
-  const amount = parseFloat(document.getElementById('amountInput').value);
-  const desc = document.getElementById('descInput').value.trim();
-  const date = document.getElementById('dateInput').value;
-  if (!amount || amount <= 0) { showToast('⚠️ 請輸入有效金額'); return; }
-  if (!date) { showToast('⚠️ 請選擇日期'); return; }
-  const txn = { id: Date.now().toString(), type: selectedType, amount, desc, category: selectedCatId, card: selectedCardId, date };
-  const data = loadData();
-  data.push(txn);
-  saveData(data);
-  closeModal('addModal');
-  selectedDay = date;
-  // Switch to month of added transaction if needed
-  renderOverview();
-  renderAllTxns();
-  showToast('✅ 已新增記錄');
-}
-
-// ══════════════════════════════════════════════
-// EDIT TRANSACTION
-// ══════════════════════════════════════════════
-function openEditModal(id, e) {
-  e.stopPropagation();
-  const txn = loadData().find(t => t.id === id);
-  if (!txn) return;
-  editingTxnId = id;
-  editSelectedType = txn.type;
-  editSelectedCatId = txn.category;
-  editSelectedCardId = txn.card;
-  document.getElementById('editAmountInput').value = txn.amount;
-  document.getElementById('editDescInput').value = txn.desc || '';
-  document.getElementById('editDateInput').value = txn.date;
-  setEditType(txn.type);
-  document.getElementById('editModal').classList.add('show');
-}
-
-function setEditType(type) {
-  editSelectedType = type;
-  document.getElementById('editTypeExpense').className = 'type-btn' + (type==='expense'?' active-expense':'');
-  document.getElementById('editTypeIncome').className = 'type-btn' + (type==='income'?' active-income':'');
-  if (type === 'expense' && editSelectedCatId === 'salary') editSelectedCatId = 'food';
-  if (type === 'income' && editSelectedCatId === 'food') editSelectedCatId = 'salary';
-  renderEditCatGrid();
-  renderEditCardSelect();
-}
-
-function renderEditCatGrid() {
-  const cats = editSelectedType === 'expense' ? loadExpenseCats() : loadIncomeCats();
-  document.getElementById('editCatGrid').innerHTML = cats.map(c =>
-    `<button class="cat-btn ${c.id===editSelectedCatId?'active':''}" onclick="selectEditCat('${c.id}')">
-      <span class="cat-emoji">${c.emoji}</span>
-      <span class="cat-label">${c.label}</span>
-    </button>`
-  ).join('');
-}
-
-function selectEditCat(id) { editSelectedCatId = id; renderEditCatGrid(); }
-
-function renderEditCardSelect() {
-  document.getElementById('editCardSelect').innerHTML = CARDS.map(c =>
-    `<button class="card-btn ${c.id===editSelectedCardId?'active':''}" onclick="selectEditCard('${c.id}')">
-      <div class="card-dot" style="background:${c.color}"></div>
-      <span class="card-btn-name">${c.name}</span>
-    </button>`
-  ).join('');
-}
-
-function selectEditCard(id) { editSelectedCardId = id; renderEditCardSelect(); }
-
-function saveEditTransaction() {
-  const amount = parseFloat(document.getElementById('editAmountInput').value);
-  const desc = document.getElementById('editDescInput').value.trim();
-  const date = document.getElementById('editDateInput').value;
-  if (!amount || amount <= 0) { showToast('⚠️ 請輸入有效金額'); return; }
-  if (!date) { showToast('⚠️ 請選擇日期'); return; }
-  const data = loadData();
-  if (editingTxnId === null) {
-    // Copy mode: add as new record
-    data.push({ id: Date.now().toString(), type: editSelectedType, amount, desc, category: editSelectedCatId, card: editSelectedCardId, date });
-    saveData(data);
-    document.getElementById('editModal').querySelector('h2').textContent = '編輯記錄';
-    showToast('✅ 已複製並新增記錄');
-  } else {
-    // Edit mode: update existing
-    saveData(data.map(t => {
-      if (t.id !== editingTxnId) return t;
-      return { ...t, type: editSelectedType, amount, desc, category: editSelectedCatId, card: editSelectedCardId, date };
-    }));
-    showToast('✅ 記錄已更新');
-  }
-  closeModal('editModal');
-  selectedDay = date;
-  renderOverview();
-  renderAllTxns();
-}
-
-// ══════════════════════════════════════════════
-// JSON BACKUP & RESTORE
-// ══════════════════════════════════════════════
-function exportJSON() {
-  const payload = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    txns: loadData(),
-    budgets: JSON.parse(localStorage.getItem('bt_budgets') || '{}'),
-    expCats: JSON.parse(localStorage.getItem('bt_exp_cats') || '[]'),
-    incCats: JSON.parse(localStorage.getItem('bt_inc_cats') || '[]'),
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const d = new Date();
-  a.href = url;
-  a.download = `消費備份_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast('✅ 備份已下載');
-}
-
-function importJSON(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    try {
-      const payload = JSON.parse(e.target.result);
-      if (!payload.txns || !Array.isArray(payload.txns)) throw new Error('格式錯誤');
-      if (!confirm(`確認還原？將載入 ${payload.txns.length} 筆記錄，現有數據將被覆蓋。`)) return;
-      saveData(payload.txns);
-      if (payload.budgets) localStorage.setItem('bt_budgets', JSON.stringify(payload.budgets));
-      if (payload.expCats) localStorage.setItem('bt_exp_cats', JSON.stringify(payload.expCats));
-      if (payload.incCats) localStorage.setItem('bt_inc_cats', JSON.stringify(payload.incCats));
-      renderOverview();
-      renderAllTxns();
-      showToast(`✅ 已還原 ${payload.txns.length} 筆記錄`);
-    } catch(err) {
-      showToast('⚠️ 檔案格式錯誤，請選擇正確的備份 JSON');
-    }
-  };
-  reader.readAsText(file);
-  event.target.value = '';
-}
-
-// ══════════════════════════════════════════════
-// DATA MANAGEMENT
-// ══════════════════════════════════════════════
-function clearAllData() {
-  if (!confirm('確認清除所有記錄？此操作不可復原。')) return;
-  saveData([]);
-  renderOverview();
-  renderAllTxns();
-  showToast('所有記錄已清除');
-}
-
-function exportCSV() {
-  const data = loadData();
-  if (!data.length) { showToast('暫無數據可匯出'); return; }
-  const headers = ['日期','類型','金額','描述','類別','帳戶'];
-  const rows = data.map(t => [t.date, t.type==='expense'?'支出':'收入', t.amount, t.desc, getCatById(t.category).label, getCardById(t.card).name]);
-  const csv = [headers,...rows].map(r => r.join(',')).join('\n');
-  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `消費記錄_${formatDate(new Date())}.csv`; a.click();
-  URL.revokeObjectURL(url);
-  showToast('✅ CSV 已匯出');
-}
-
-// ══════════════════════════════════════════════
-// TABS & NAV
-// ══════════════════════════════════════════════
-function switchTab(tab) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-'+tab).classList.add('active');
-  document.getElementById('nav-'+tab)?.classList.add('active');
-  const tabMap = ['overview','transactions','analysis','settings'];
-  const tabs = document.querySelectorAll('.tab');
-  const idx = tabMap.indexOf(tab);
-  if (idx >= 0) tabs[idx].classList.add('active');
-  document.getElementById('fabBtn').style.display = tab==='settings' ? 'none' : 'flex';
-  if (tab==='analysis') renderAnalysis();
-  if (tab==='settings') renderSettings();
-  if (tab==='transactions') renderAllTxns();
-}
-
-// ══════════════════════════════════════════════
-// TOAST
-// ══════════════════════════════════════════════
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
-}
-
-// ══════════════════════════════════════════════
-// PRELOAD DATA (2026-06 records from CSV)
-// ══════════════════════════════════════════════
-const PRELOAD_TXNS = [{"id":"1782225887602","type":"expense","amount":1367.5,"desc":"Government Load Repayment 72 of 84","category":"custom_1782361925953","card":"cash","date":"2026-06-18"},{"id":"1782226008804","type":"expense","amount":200,"desc":"香港紅十字會","category":"custom_1782225953302","card":"cash","date":"2026-06-11"},{"id":"1782226091537","type":"expense","amount":663,"desc":"咖啡豆 My Little Coffee","category":"custom_1782226741308","card":"mox_cc","date":"2026-06-01"},{"id":"1782226124297","type":"expense","amount":317.6,"desc":"惠康","category":"grocery","card":"mox_cc","date":"2026-06-01"},{"id":"1782226157132","type":"expense","amount":188,"desc":"Patreon 台長","category":"digital","card":"mox_cc","date":"2026-06-01"},{"id":"1782226196823","type":"expense","amount":2000,"desc":"Student Loan Repayment - EMBA","category":"custom_1782361925953","card":"mox_cc","date":"2026-06-02"},{"id":"1782226327970","type":"expense","amount":630,"desc":"CLP Power","category":"utilities","card":"mox_cc","date":"2026-06-03"},{"id":"1782226357431","type":"expense","amount":162,"desc":"Big C Olympian","category":"dept_store","card":"mox_cc","date":"2026-06-03"},{"id":"1782226407060","type":"expense","amount":108,"desc":"MKT Red MKT","category":"dept_store","card":"mox_cc","date":"2026-06-03"},{"id":"1782226434066","type":"expense","amount":196,"desc":"PCCW Netvigator","category":"utilities","card":"mox_cc","date":"2026-06-04"},{"id":"1782226477741","type":"expense","amount":600,"desc":"Marky - We Chat Pay Recharge","category":"online_shopping","card":"mox_bank","date":"2026-06-04"},{"id":"1782226530345","type":"expense","amount":213,"desc":"Delicious Eatery","category":"food","card":"mox_cc","date":"2026-06-04"},{"id":"1782226598618","type":"expense","amount":168.2,"desc":"Food Panda","category":"food","card":"mox_cc","date":"2026-06-05"},{"id":"1782226640117","type":"expense","amount":320,"desc":"Pat Vet - 黃寶","category":"pet","card":"mox_cc","date":"2026-06-05"},{"id":"1782226672473","type":"expense","amount":88,"desc":"Ganto Gelato","category":"food","card":"mox_cc","date":"2026-06-05"},{"id":"1782226889773","type":"expense","amount":120.2,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-06-05"},{"id":"1782226910510","type":"expense","amount":107.78,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-06-05"},{"id":"1782227446247","type":"expense","amount":6250,"desc":"租金 - Dicky","category":"custom_1782227417164","card":"mox_bank","date":"2026-06-01"},{"id":"1782227505321","type":"expense","amount":42.97,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-06-05"},{"id":"1782227561254","type":"expense","amount":156.65,"desc":"SoloLearn - phone app - python learning","category":"digital","card":"mox_cc","date":"2026-06-07"},{"id":"1782227597457","type":"expense","amount":300,"desc":"Movie - Disclosure Day","category":"entertainment","card":"mox_cc","date":"2026-06-07"},{"id":"1782227642831","type":"expense","amount":266,"desc":"Apple Bill - Homeescape in app purchase","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-07"},{"id":"1782227778412","type":"expense","amount":500,"desc":"八達通增值","category":"custom_1782227753174","card":"mox_cc","date":"2026-06-07"},{"id":"1782227833252","type":"expense","amount":601,"desc":"惠康網上購物","category":"grocery","card":"mox_cc","date":"2026-06-08"},{"id":"1782227872529","type":"expense","amount":326,"desc":"Lunch with Moka - Hygge","category":"food","card":"mox_cc","date":"2026-06-10"},{"id":"1782227908882","type":"expense","amount":795,"desc":"貓咪干糧 - Pet Pet Home","category":"pet","card":"mox_cc","date":"2026-06-10"},{"id":"1782227932934","type":"expense","amount":22,"desc":"Apple Bill - Homeescape in app purchase","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-10"},{"id":"1782227966954","type":"expense","amount":298,"desc":"UNIQLO","category":"fashion","card":"mox_cc","date":"2026-06-11"},{"id":"1782227995492","type":"expense","amount":392,"desc":"Dinner with Dicky - Sushiro","category":"food","card":"mox_cc","date":"2026-06-11"},{"id":"1782228026333","type":"expense","amount":23,"desc":"Apple Bill - I cloud","category":"digital","card":"mox_cc","date":"2026-06-12"},{"id":"1782228079952","type":"expense","amount":78.36,"desc":"Monica - Token additional purchase","category":"digital","card":"mox_cc","date":"2026-06-12"},{"id":"1782228109994","type":"expense","amount":189,"desc":"Apple Bill - Homeescape in app purchase","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-13"},{"id":"1782228128251","type":"expense","amount":500,"desc":"八達通增值","category":"custom_1782227753174","card":"mox_cc","date":"2026-06-12"},{"id":"1782228143227","type":"expense","amount":800,"desc":"COS","category":"fashion","card":"mox_cc","date":"2026-06-13"},{"id":"1782228181740","type":"expense","amount":1343.29,"desc":"Salary Tax - Repayment 2/8","category":"custom_1782361925953","card":"mox_cc","date":"2026-06-14"},{"id":"1782228203702","type":"expense","amount":466.5,"desc":"Bakehouse","category":"food","card":"mox_cc","date":"2026-06-14"},{"id":"1782228215911","type":"expense","amount":100,"desc":"Bakehouse","category":"food","card":"mox_cc","date":"2026-06-14"},{"id":"1782228239200","type":"expense","amount":789.2,"desc":"Citysuper","category":"custom_1782226741308","card":"mox_cc","date":"2026-06-14"},{"id":"1782228270850","type":"expense","amount":344.8,"desc":"JP Living Style 日用品","category":"grocery","card":"mox_cc","date":"2026-06-14"},{"id":"1782228297828","type":"expense","amount":312,"desc":"Apple Bill - Homeescape + Prime Video","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-14"},{"id":"1782228337701","type":"expense","amount":260,"desc":"Lunch - 大埔藝術中心","category":"food","card":"mox_cc","date":"2026-06-15"},{"id":"1782228370535","type":"expense","amount":992,"desc":"Les Gouttes 肉食","category":"custom_1782226741308","card":"mox_cc","date":"2026-06-15"},{"id":"1782228407510","type":"expense","amount":335,"desc":"Lunch with Moka 吉列豬","category":"food","card":"mox_cc","date":"2026-06-16"},{"id":"1782228484251","type":"expense","amount":78,"desc":"Greenprice - 平價產品","category":"dept_store","card":"mox_cc","date":"2026-06-16"},{"id":"1782228523865","type":"expense","amount":1347.53,"desc":"Europe 機票 6/12 repayment","category":"custom_1782361925953","card":"mox_cc","date":"2026-06-17"},{"id":"1782228565123","type":"expense","amount":168,"desc":"Apple bill - Homeescape + 老肉粉絲","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-18"},{"id":"1782228587114","type":"expense","amount":167.2,"desc":"Food Panda","category":"food","card":"mox_cc","date":"2026-06-18"},{"id":"1782228681704","type":"expense","amount":736.75,"desc":"I herb","category":"custom_1782228653512","card":"mox_cc","date":"2026-06-18"},{"id":"1782228703388","type":"expense","amount":397,"desc":"UNIQLO","category":"fashion","card":"mox_cc","date":"2026-06-18"},{"id":"1782228727299","type":"expense","amount":555.5,"desc":"Citysuper","category":"custom_1782226741308","card":"mox_cc","date":"2026-06-19"},{"id":"1782228748567","type":"expense","amount":500,"desc":"八達通增值","category":"custom_1782227753174","card":"mox_cc","date":"2026-06-19"},{"id":"1782228773669","type":"expense","amount":50,"desc":"MKT RED MKT","category":"grocery","card":"mox_cc","date":"2026-06-19"},{"id":"1782228809303","type":"expense","amount":148,"desc":"Apple Bill - Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-20"},{"id":"1782228831572","type":"expense","amount":119,"desc":"Market Place","category":"grocery","card":"mox_cc","date":"2026-06-21"},{"id":"1782228853098","type":"expense","amount":243.8,"desc":"惠康","category":"grocery","card":"mox_cc","date":"2026-06-21"},{"id":"1782228884747","type":"expense","amount":78.36,"desc":"Monica - Token additional purchase","category":"digital","card":"mox_cc","date":"2026-06-21"},{"id":"1782228925279","type":"expense","amount":216,"desc":"Lunch with Moka - Sensory Zero","category":"food","card":"mox_cc","date":"2026-06-22"},{"id":"1782228948070","type":"expense","amount":170,"desc":"Apple bill - Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-22"},{"id":"1782228976488","type":"expense","amount":492,"desc":"Simple Life","category":"fashion","card":"mox_cc","date":"2026-06-22"},{"id":"1782229007958","type":"expense","amount":78.4,"desc":"Monica - Token additional purchase","category":"digital","card":"mox_cc","date":"2026-06-23"},{"id":"1782229041640","type":"expense","amount":3.75,"desc":"Google - additional storage","category":"digital","card":"mox_cc","date":"2026-06-23"},{"id":"1782229085916","type":"expense","amount":78.4,"desc":"Monica - token additional purchase","category":"digital","card":"mox_cc","date":"2026-06-23"},{"id":"1782229102933","type":"expense","amount":54.9,"desc":"惠康","category":"grocery","card":"mox_cc","date":"2026-06-23"},{"id":"1782229161894","type":"expense","amount":708,"desc":"Dinner with Jack sze","category":"food","card":"mox_bank","date":"2026-06-05"},{"id":"1782229192110","type":"expense","amount":3500,"desc":"Cash transfer to BOC 黃太，買餸","category":"transfer","card":"mox_bank","date":"2026-06-06"},{"id":"1782229259845","type":"expense","amount":123,"desc":"Taxi","category":"transport","card":"mox_bank","date":"2026-06-15"},{"id":"1782229286777","type":"expense","amount":800,"desc":"Cash transfer to BOC","category":"transfer","card":"mox_bank","date":"2026-06-15"},{"id":"1782229344009","type":"expense","amount":810,"desc":"Contact Lens - Cons Station","category":"grocery","card":"mox_bank","date":"2026-06-01"},{"id":"1782229445296","type":"expense","amount":224,"desc":"Lunch 十大碗","category":"food","card":"boc_master","date":"2026-06-01"},{"id":"1782229463951","type":"expense","amount":128,"desc":"Taxi","category":"transport","card":"boc_master","date":"2026-06-02"},{"id":"1782229509159","type":"expense","amount":1068,"desc":"張記參茸海味","category":"custom_1782226741308","card":"boc_master","date":"2026-06-06"},{"id":"1782229534595","type":"expense","amount":820.46,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-06-06"},{"id":"1782229554528","type":"expense","amount":30,"desc":"Google Bill","category":"digital","card":"boc_master","date":"2026-06-07"},{"id":"1782229582135","type":"expense","amount":389.41,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-06-06"},{"id":"1782229661232","type":"income","amount":942.46,"desc":"淘寶退款","category":"refund","card":"boc_master","date":"2026-06-15"},{"id":"1782229685111","type":"expense","amount":719.35,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-06-15"},{"id":"1782229715810","type":"expense","amount":187.1,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-06-18"},{"id":"1782229738542","type":"expense","amount":417.13,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-06-21"},{"id":"1782229787291","type":"income","amount":303.23,"desc":"淘寶退款","category":"refund","card":"boc_master","date":"2026-06-19"},{"id":"1782229925751","type":"expense","amount":62,"desc":"Apple Bill","category":"digital","card":"boc_visa","date":"2026-06-05"},{"id":"1782229954233","type":"expense","amount":218,"desc":"Apple Bill- Homeescape","category":"custom_1782362582092","card":"boc_visa","date":"2026-06-01"},{"id":"1782229970882","type":"expense","amount":178,"desc":"Apple Bill - Homeescape + 小醉俠","category":"custom_1782362582092","card":"boc_visa","date":"2026-06-04"},{"id":"1782230036371","type":"expense","amount":118,"desc":"Capcut Subscribed - Jun","category":"digital","card":"amex","date":"2026-06-12"},{"id":"1782362084165","type":"expense","amount":10000,"desc":"每月儲蓄","category":"custom_1782361773099","card":"mox_bank","date":"2026-06-02"},{"id":"1782362223084","type":"expense","amount":123,"desc":"Lunch 蘑歡","category":"food","card":"mox_cc","date":"2026-06-24"},{"id":"1782362260964","type":"expense","amount":13,"desc":"淘寶運費","category":"online_shopping","card":"boc_master","date":"2026-06-24"},{"id":"1782362284453","type":"expense","amount":335.9,"desc":"貓咪 魚肉","category":"pet","card":"mox_cc","date":"2026-06-25"},{"id":"1782363765499","type":"expense","amount":78.4,"desc":"Monica token additional purchase","category":"digital","card":"mox_cc","date":"2026-06-25"},{"id":"1782381612188","type":"expense","amount":48,"desc":"Apple bill - Homeescapr","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-25"},{"id":"1782444471028","type":"expense","amount":1169.42,"desc":"Monica AI annual subscription renewal 28 Jun","category":"digital","card":"amex","date":"2026-07-01"},{"id":"1782456736538","type":"expense","amount":194,"desc":"Lunch with Moka UNO","category":"food","card":"cash","date":"2026-06-26"},{"id":"1782458199846","type":"expense","amount":241.4,"desc":"百佳","category":"grocery","card":"mox_cc","date":"2026-06-03"},{"id":"1782458655386","type":"expense","amount":535.13,"desc":"MSIG Insurance- Japan Trip Sep 2026","category":"custom_1782458112316","card":"cash","date":"2026-06-07"},{"id":"1782527010535","type":"expense","amount":1152,"desc":"Dinner with Kaman","category":"food","card":"mox_bank","date":"2026-06-26"},{"id":"1782527129427","type":"expense","amount":38,"desc":"Apple Bill Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-26"},{"id":"1782545832065","type":"expense","amount":371.8,"desc":"Lunch with Dicky","category":"food","card":"mox_cc","date":"2026-06-27"},{"id":"1782545854011","type":"expense","amount":298,"desc":"剪髮","category":"custom_1782545759092","card":"mox_cc","date":"2026-06-27"},{"id":"1782551382524","type":"expense","amount":58,"desc":"Apple Bill Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-27"},{"id":"1782566405122","type":"expense","amount":88,"desc":"Apple Bill Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-06-27"},{"id":"1782609341545","type":"expense","amount":156.71,"desc":"Deepstash by Apple account 3 mth","category":"digital","card":"mox_cc","date":"2026-06-28"},{"id":"1782698077705","type":"expense","amount":342,"desc":"Now TV 15 Jun 2026","category":"utilities","card":"mox_cc","date":"2026-06-29"},{"id":"1782698104018","type":"expense","amount":78,"desc":"CSL 90869770","category":"utilities","card":"mox_cc","date":"2026-06-29"},{"id":"1782698127131","type":"expense","amount":177,"desc":"CSL 98167774","category":"utilities","card":"mox_cc","date":"2026-06-29"},{"id":"1782701170869","type":"expense","amount":196,"desc":"HKT Board-band","category":"utilities","card":"mox_cc","date":"2026-06-29"},{"id":"1782737116760","type":"expense","amount":980,"desc":"Veggie Lab - cooking class","category":"education","card":"mox_bank","date":"2026-07-01"},{"id":"1782781453437","type":"expense","amount":1159.29,"desc":"阿黃手術 1 of 8","category":"custom_1782361925953","card":"mox_cc","date":"2026-06-30"},{"id":"1782781555633","type":"expense","amount":500,"desc":"現金","category":"transfer","card":"mox_bank","date":"2026-06-29"},{"id":"1782783852972","type":"expense","amount":520,"desc":"Dinner with Dicky 尚御","category":"food","card":"mox_bank","date":"2026-06-29"},{"id":"1782798192617","type":"expense","amount":185,"desc":"魚肉","category":"pet","card":"mox_cc","date":"2026-06-30"},{"id":"1782818058149","type":"expense","amount":116.9,"desc":"水果","category":"grocery","card":"mox_cc","date":"2026-06-30"},{"id":"1782870105171","type":"expense","amount":6250,"desc":"租金","category":"custom_1782227417164","card":"mox_bank","date":"2026-07-01"},{"id":"1782870135510","type":"expense","amount":2000,"desc":"現金","category":"transfer","card":"cash","date":"2026-07-01"},{"id":"1782870186685","type":"expense","amount":2000,"desc":"Student Loan","category":"custom_1782361925953","card":"mox_cc","date":"2026-07-02"},{"id":"1782870269387","type":"expense","amount":1364.5,"desc":"Govent Load 12 Repayment 73/84","category":"custom_1782361925953","card":"cash","date":"2026-07-18"},{"id":"1782870409684","type":"expense","amount":1343.29,"desc":"Salary Tax 3/8 Repayment","category":"custom_1782361925953","card":"mox_cc","date":"2026-07-14"},{"id":"1782870455176","type":"expense","amount":1347.53,"desc":"Europe 機票 7/12 repayment","category":"custom_1782361925953","card":"mox_cc","date":"2026-07-17"},{"id":"1782870515440","type":"expense","amount":1159.29,"desc":"阿黃手術 2/8","category":"custom_1782361925953","card":"mox_cc","date":"2026-07-30"},{"id":"1782870694036","type":"expense","amount":10000,"desc":"BOC 零存整富 1/12","category":"custom_1782361773099","card":"cash","date":"2026-07-02"},{"id":"1782912178589","type":"expense","amount":188,"desc":"Patreon 台長","category":"digital","card":"mox_cc","date":"2026-07-01"},{"id":"1782912355163","type":"expense","amount":3000,"desc":"現金","category":"transfer","card":"mox_bank","date":"2026-07-01"},{"id":"1782916203651","type":"expense","amount":118,"desc":"Apple Bill - Homeescape","category":"custom_1782362582092","card":"mox_bank","date":"2026-07-01"},{"id":"1782958168500","type":"expense","amount":500,"desc":"八達通充值","category":"custom_1782227753174","card":"mox_cc","date":"2026-07-02"},{"id":"1782965783942","type":"expense","amount":508.14,"desc":"淘寶-榨汁機，Sneakers","category":"online_shopping","card":"boc_master","date":"2026-07-02"},{"id":"1782970178114","type":"expense","amount":108,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-07-02"},{"id":"1782971240100","type":"expense","amount":349,"desc":"貓乾糧 Instinct","category":"pet","card":"mox_cc","date":"2026-07-02"},{"id":"1782971282579","type":"expense","amount":792,"desc":"貓咪 乾糧 Instinct Kitten","category":"pet","card":"mox_cc","date":"2026-07-02"},{"id":"1783004467998","type":"expense","amount":156,"desc":"Uber - office to home","category":"transport","card":"mox_cc","date":"2026-07-02"},{"id":"1783049104913","type":"expense","amount":549.5,"desc":"淘寶 貓磨甲 衣服","category":"online_shopping","card":"boc_master","date":"2026-07-03"},{"id":"1783070800618","type":"expense","amount":235.29,"desc":"Monica Token 12000","category":"digital","card":"mox_cc","date":"2026-07-03"},{"id":"1783073216893","type":"expense","amount":48.95,"desc":"Eleven labs AI voice subscriptions","category":"digital","card":"mox_cc","date":"2026-07-03"},{"id":"1783090309061","type":"expense","amount":1043,"desc":"貓罐罐","category":"pet","card":"mox_cc","date":"2026-07-03"},{"id":"1783146757755","type":"expense","amount":88,"desc":"Apple Bill Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-07-04"},{"id":"1783231816172","type":"expense","amount":1675.5,"desc":"City’super grocery","category":"custom_1782226741308","card":"mox_cc","date":"2026-07-05"},{"id":"1783231854467","type":"expense","amount":125,"desc":"Bakehouse","category":"grocery","card":"mox_cc","date":"2026-07-05"},{"id":"1783335873255","type":"expense","amount":133,"desc":"Lunch with Cherry","category":"food","card":"mox_bank","date":"2026-07-06"},{"id":"1783335895005","type":"expense","amount":97,"desc":"Dinner","category":"food","card":"mox_bank","date":"2026-07-06"},{"id":"1783388121998","type":"expense","amount":78.45,"desc":"Monica Token","category":"digital","card":"mox_cc","date":"2026-07-06"},{"id":"1783388160599","type":"expense","amount":170.84,"desc":"Uber  office to home","category":"transport","card":"mox_cc","date":"2026-07-06"},{"id":"1783388248041","type":"expense","amount":38,"desc":"Apple Bill 小醉俠","category":"digital","card":"mox_cc","date":"2026-07-06"},{"id":"1783388297223","type":"expense","amount":508,"desc":"Cash","category":"transfer","card":"cash","date":"2026-07-06"},{"id":"1783400588932","type":"expense","amount":2150,"desc":"洗牙，檢查","category":"custom_1782545788930","card":"boc_master","date":"2026-07-07"},{"id":"1783401173224","type":"expense","amount":1188,"desc":"龍豐護膚用品","category":"custom_1782545759092","card":"mox_cc","date":"2026-07-07"},{"id":"1783403584403","type":"expense","amount":130,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-07-07"},{"id":"1783475595587","type":"expense","amount":218,"desc":"Movie 愛你至死不渝","category":"entertainment","card":"mox_cc","date":"2026-07-08"},{"id":"1783475662333","type":"expense","amount":313.68,"desc":"Solo learn subscribing","category":"digital","card":"mox_cc","date":"2026-07-08"},{"id":"1783507988847","type":"expense","amount":188,"desc":"排毒果粒","category":"dept_store","card":"mox_cc","date":"2026-07-08"},{"id":"1783562973046","type":"expense","amount":235.16,"desc":"Monica token 12000","category":"digital","card":"mox_cc","date":"2026-07-09"},{"id":"1783587595148","type":"expense","amount":88.86,"desc":"淘寶 榨汁機","category":"online_shopping","card":"boc_master","date":"2026-07-09"},{"id":"1783596323862","type":"expense","amount":491,"desc":"Dinner with Dicky","category":"food","card":"mox_cc","date":"2026-07-09"},{"id":"1783596939752","type":"expense","amount":483,"desc":"White wine at Enoteca","category":"grocery","card":"mox_cc","date":"2026-07-09"},{"id":"1783688872671","type":"expense","amount":86,"desc":"Apple Bill home escape","category":"custom_1782362582092","card":"mox_cc","date":"2026-07-10"},{"id":"1783785058701","type":"expense","amount":362.17,"desc":"淘寶 家品","category":"online_shopping","card":"boc_master","date":"2026-07-11"},{"id":"1783795979675","type":"expense","amount":235.17,"desc":"Monica Token","category":"digital","card":"mox_cc","date":"2026-07-11"},{"id":"1783814787994","type":"expense","amount":200.7,"desc":"惠康","category":"grocery","card":"mox_cc","date":"2026-07-12"},{"id":"1783837932510","type":"expense","amount":58,"desc":"Apple Bill Hokeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-07-12"},{"id":"1783856696007","type":"expense","amount":500,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-07-12"},{"id":"1783857362112","type":"expense","amount":1000,"desc":"Dicky wine","category":"custom_1782226741308","card":"mox_bank","date":"2026-07-12"},{"id":"1783898064286","type":"expense","amount":23,"desc":"iCloud","category":"digital","card":"mox_cc","date":"2026-07-12"},{"id":"1783898345298","type":"expense","amount":200,"desc":"紅十字捐款","category":"custom_1782225953302","card":"cash","date":"2026-07-12"},{"id":"1783898406617","type":"expense","amount":1000,"desc":"現金","category":"transfer","card":"mox_bank","date":"2026-07-12"},{"id":"1783920773033","type":"expense","amount":89.9,"desc":"貓乾零食","category":"pet","card":"cash","date":"2026-07-13"},{"id":"1783941526563","type":"income","amount":140,"desc":"淘寶退款","category":"refund","card":"boc_master","date":"2026-07-13"},{"id":"1784007601820","type":"expense","amount":398,"desc":"NOW TV","category":"utilities","card":"mox_cc","date":"2026-07-14"},{"id":"1784007636591","type":"income","amount":398,"desc":"Dicky Now TV","category":"refund","card":"cash","date":"2026-07-14"},{"id":"1784021697872","type":"expense","amount":196,"desc":"網上行","category":"utilities","card":"mox_cc","date":"2026-07-14"},{"id":"1784030549034","type":"expense","amount":73,"desc":"生果","category":"grocery","card":"mox_cc","date":"2026-07-14"},{"id":"1784130251593","type":"expense","amount":480,"desc":"Movie","category":"entertainment","card":"mox_cc","date":"2026-07-15"},{"id":"1784255731970","type":"expense","amount":89,"desc":"Dinner","category":"food","card":"mox_cc","date":"2026-07-16"},{"id":"1784366980518","type":"expense","amount":60,"desc":"Apple Bill Homeescape","category":"custom_1782362582092","card":"mox_cc","date":"2026-07-18"},{"id":"1784370708651","type":"expense","amount":1000,"desc":"Cash","category":"transfer","card":"mox_bank","date":"2026-07-18"},{"id":"1784375992236","type":"expense","amount":449.3,"desc":"759","category":"custom_1782226741308","card":"mox_cc","date":"2026-07-18"},{"id":"1784394500351","type":"expense","amount":88,"desc":"Apple Bill Home escape","category":"custom_1782362582092","card":"mox_cc","date":"2026-07-18"},{"id":"1784458504962","type":"expense","amount":221,"desc":"貓糧魚肉","category":"pet","card":"mox_cc","date":"2026-07-19"},{"id":"1784631617119","type":"expense","amount":86.7,"desc":"759","category":"grocery","card":"mox_cc","date":"2026-07-21"},{"id":"1784690755423","type":"expense","amount":511.1,"desc":"Pizza office","category":"food","card":"mox_cc","date":"2026-07-22"},{"id":"1784696724017","type":"expense","amount":500,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-07-22"},{"id":"1784727952824","type":"expense","amount":71.14,"desc":"Uder","category":"transport","card":"mox_cc","date":"2026-07-22"},{"id":"1784738490989","type":"expense","amount":2587,"desc":"Dinner with city super friend","category":"food","card":"mox_cc","date":"2026-07-22"},{"id":"1784762592158","type":"expense","amount":120.18,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-07-22"},{"id":"1784762728988","type":"income","amount":1920,"desc":"Payback Dinner with citysuper","category":"other_inc","card":"mox_bank","date":"2026-07-22"},{"id":"1784762777994","type":"income","amount":425,"desc":"Office lunch payback","category":"other_inc","card":"mox_bank","date":"2026-07-22"},{"id":"1784762926184","type":"income","amount":1500,"desc":"Dentist claim","category":"other_inc","card":"cash","date":"2026-07-22"},{"id":"1784858571589","type":"expense","amount":457.64,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-07-24"},{"id":"1784861088314","type":"expense","amount":90.64,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-07-24"},{"id":"1784865753630","type":"expense","amount":272.9,"desc":"惠康 雜貨","category":"grocery","card":"mox_cc","date":"2026-07-24"},{"id":"1784980913448","type":"expense","amount":117.8,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-07-25"},{"id":"1785073647338","type":"expense","amount":289,"desc":"惠康","category":"grocery","card":"mox_cc","date":"2026-07-26"},{"id":"1785127595920","type":"expense","amount":232,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-07-27"},{"id":"1785149279071","type":"expense","amount":248,"desc":"Dinner","category":"food","card":"mox_cc","date":"2026-07-27"},{"id":"1785412752459","type":"expense","amount":281,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-07-30"},{"id":"1785412786991","type":"expense","amount":200,"desc":"貓貓 鴨肉","category":"pet","card":"mox_cc","date":"2026-07-30"},{"id":"1785412819745","type":"expense","amount":161,"desc":"Dinner","category":"food","card":"boc_master","date":"2026-07-30"},{"id":"1785412894220","type":"expense","amount":500,"desc":"充值","category":"custom_1782227753174","card":"mox_cc","date":"2026-07-30"},{"id":"1785467547877","type":"expense","amount":10000,"desc":"BOC 零存整富 2/12","category":"custom_1782361773099","card":"cash","date":"2026-08-02"},{"id":"1785467591600","type":"expense","amount":6250,"desc":"住宅租金","category":"custom_1782227417164","card":"mox_bank","date":"2026-08-01"},{"id":"1785467620941","type":"expense","amount":4000,"desc":"現金","category":"transfer","card":"cash","date":"2026-08-01"},{"id":"1785468362898","type":"expense","amount":222,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-07-31"},{"id":"1785545934547","type":"expense","amount":161,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-07-31"},{"id":"1785545956271","type":"expense","amount":147,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-07-31"},{"id":"1785546105577","type":"expense","amount":1343.29,"desc":"Salary Tax 4/8 Repayment","category":"custom_1782361925953","card":"mox_cc","date":"2026-08-01"},{"id":"1785546151396","type":"expense","amount":2000,"desc":"Student Loan","category":"custom_1782361925953","card":"mox_cc","date":"2026-08-02"},{"id":"1785546198628","type":"expense","amount":1347.53,"desc":"Europe 機票 8/12 repayment","category":"custom_1782361925953","card":"mox_cc","date":"2026-08-17"},{"id":"1785546263593","type":"expense","amount":1364.5,"desc":"Govent Load 12 Repayment 74/84","category":"custom_1782361925953","card":"cash","date":"2026-08-18"},{"id":"1785546301308","type":"expense","amount":1159.29,"desc":"阿黃手術 3/8","category":"custom_1782361925953","card":"mox_cc","date":"2026-08-30"},{"id":"1785546380501","type":"expense","amount":200,"desc":"紅十字捐款","category":"custom_1782225953302","card":"cash","date":"2026-08-14"},{"id":"1785560973927","type":"expense","amount":1059,"desc":"Dinner with Helen","category":"food","card":"mox_bank","date":"2026-08-01"},{"id":"1785582657067","type":"expense","amount":396.9,"desc":"家庭用品","category":"grocery","card":"mox_cc","date":"2026-08-01"},{"id":"1785635855131","type":"expense","amount":177,"desc":"CSL 98167774","category":"utilities","card":"mox_cc","date":"2026-08-28"},{"id":"1785635904445","type":"expense","amount":196,"desc":"Boardband","category":"utilities","card":"mox_cc","date":"2026-08-29"},{"id":"1785635955533","type":"expense","amount":79,"desc":"CSL 90869770","category":"utilities","card":"mox_cc","date":"2026-08-29"},{"id":"1785636032859","type":"expense","amount":1403,"desc":"CLP Jun to Jul","category":"utilities","card":"mox_cc","date":"2026-08-10"},{"id":"1785646048089","type":"expense","amount":284,"desc":"蜘蛛俠","category":"entertainment","card":"mox_cc","date":"2026-08-02"},{"id":"1785727136343","type":"expense","amount":26,"desc":"Apple Bill Home Escape","category":"custom_1782362582092","card":"mox_cc","date":"2026-08-03"},{"id":"1785727163098","type":"expense","amount":30,"desc":"危險人物","category":"digital","card":"mox_cc","date":"2026-08-03"},{"id":"1785727207698","type":"expense","amount":470.59,"desc":"Inoreader App for daily news briefing","category":"digital","card":"mox_cc","date":"2026-08-03"},{"id":"1785727400098","type":"expense","amount":41.58,"desc":"Deepseek充值","category":"digital","card":"mox_cc","date":"2026-08-03"},{"id":"1785727460941","type":"expense","amount":78.42,"desc":"Monica token 4000","category":"digital","card":"mox_cc","date":"2026-08-03"},{"id":"1785727513431","type":"expense","amount":800,"desc":"黃太 清潔","category":"utilities","card":"cash","date":"2026-08-03"},{"id":"1785842852757","type":"expense","amount":164,"desc":"Dinner","category":"food","card":"boc_visa","date":"2026-08-04"},{"id":"1785853052750","type":"expense","amount":237,"desc":"Chilkawa公仔","category":"entertainment","card":"mox_cc","date":"2026-08-04"},{"id":"1785892883378","type":"expense","amount":188,"desc":"台長","category":"digital","card":"mox_cc","date":"2026-08-01"},{"id":"1785905021130","type":"expense","amount":496,"desc":"Coffee bean","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-05"},{"id":"1785929565678","type":"expense","amount":169,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-08-05"},{"id":"1786068958010","type":"expense","amount":386,"desc":"Dinner","category":"food","card":"mox_cc","date":"2026-08-06"},{"id":"1786068986614","type":"expense","amount":138.8,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-08-06"},{"id":"1786069007922","type":"expense","amount":256,"desc":"百佳食物","category":"grocery","card":"mox_cc","date":"2026-08-07"},{"id":"1786069026511","type":"expense","amount":78.45,"desc":"Monica Token","category":"digital","card":"mox_cc","date":"2026-08-07"},{"id":"1786108242182","type":"expense","amount":227.9,"desc":"拖板","category":"dept_store","card":"mox_cc","date":"2026-08-07"},{"id":"1786108315867","type":"expense","amount":72,"desc":"Neon 12蚊店","category":"dept_store","card":"mox_cc","date":"2026-08-07"},{"id":"1786181449571","type":"expense","amount":849.3,"desc":"citysuper","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-08"},{"id":"1786181571562","type":"expense","amount":378,"desc":"Wine","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-08"},{"id":"1786181648723","type":"expense","amount":82,"desc":"Movie Popcorn","category":"grocery","card":"mox_cc","date":"2026-08-08"},{"id":"1786181673066","type":"expense","amount":293,"desc":"Bakehouse","category":"food","card":"mox_cc","date":"2026-08-08"},{"id":"1786325645485","type":"expense","amount":38,"desc":"YouTube 訂閱 乜乜糖水鋪","category":"digital","card":"mox_cc","date":"2026-08-10"},{"id":"1786366617381","type":"expense","amount":1179,"desc":"Dinner with Dicky","category":"food","card":"mox_cc","date":"2026-08-10"},{"id":"1786366768474","type":"expense","amount":188,"desc":"Recording app - Annual subscription","category":"digital","card":"mox_cc","date":"2026-08-10"},{"id":"1786441898798","type":"expense","amount":500,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-08-11"},{"id":"1786443303636","type":"expense","amount":505.6,"desc":"食品","category":"grocery","card":"mox_cc","date":"2026-08-11"},{"id":"1786527072117","type":"expense","amount":23,"desc":"I cloud extra storage","category":"digital","card":"mox_cc","date":"2026-08-12"},{"id":"1786533041424","type":"expense","amount":132,"desc":"Uber","category":"transport","card":"mox_cc","date":"2026-08-12"},{"id":"1786636919597","type":"expense","amount":88,"desc":"Apple bill home escape","category":"custom_1782362582092","card":"mox_cc","date":"2026-08-13"},{"id":"1786636988989","type":"expense","amount":398,"desc":"Now TV","category":"utilities","card":"mox_cc","date":"2026-08-13"},{"id":"1786725814949","type":"expense","amount":1031,"desc":"hKTV MALL","category":"grocery","card":"mox_cc","date":"2026-08-14"},{"id":"1786773712154","type":"expense","amount":544,"desc":"Muji","category":"fashion","card":"mox_cc","date":"2026-08-15"},{"id":"1786780538384","type":"expense","amount":950,"desc":"citysuper","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-15"},{"id":"1786794064222","type":"expense","amount":500,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-08-15"},{"id":"1786971152098","type":"expense","amount":308,"desc":"蛋糕","category":"dept_store","card":"mox_cc","date":"2026-08-17"},{"id":"1786976506500","type":"expense","amount":500,"desc":"花籃","category":"custom_1782225953302","card":"mox_bank","date":"2026-08-17"},{"id":"1786978071388","type":"expense","amount":136,"desc":"Apple Bill and Prime","category":"digital","card":"mox_cc","date":"2026-08-15"},{"id":"1787028200964","type":"expense","amount":20,"desc":"老肉YouTube","category":"digital","card":"mox_cc","date":"2026-08-18"},{"id":"1787028220104","type":"expense","amount":33,"desc":"Yolo YouTube","category":"digital","card":"mox_cc","date":"2026-08-18"},{"id":"1787032057714","type":"expense","amount":196,"desc":"Toy mini","category":"other_exp","card":"mox_cc","date":"2026-08-18"},{"id":"1787032090753","type":"expense","amount":128,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-08-18"},{"id":"1787032401498","type":"expense","amount":356,"desc":"Coffee Beans","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-18"},{"id":"1787037760567","type":"expense","amount":99,"desc":"Lead a head daily book","category":"digital","card":"mox_cc","date":"2026-08-18"},{"id":"1787110411565","type":"expense","amount":654.23,"desc":"淘寶 手機殼","category":"online_shopping","card":"boc_master","date":"2026-08-19"},{"id":"1787110430670","type":"expense","amount":41.04,"desc":"淘寶 手機殼","category":"online_shopping","card":"boc_master","date":"2026-08-19"},{"id":"1787115234180","type":"expense","amount":518,"desc":"貓乾肉","category":"pet","card":"mox_cc","date":"2026-08-19"},{"id":"1787135236452","type":"expense","amount":89,"desc":"Dinner","category":"food","card":"mox_cc","date":"2026-08-19"},{"id":"1787204689438","type":"expense","amount":1500,"desc":"Cash","category":"transfer","card":"mox_bank","date":"2026-08-20"},{"id":"1787226654266","type":"expense","amount":610,"desc":"瑪莎","category":"grocery","card":"mox_cc","date":"2026-08-20"},{"id":"1787243190346","type":"expense","amount":531,"desc":"淘寶","category":"online_shopping","card":"boc_master","date":"2026-08-20"},{"id":"1787297108710","type":"expense","amount":53,"desc":"Samsung phone theme","category":"digital","card":"mox_cc","date":"2026-08-21"},{"id":"1787313518093","type":"expense","amount":342,"desc":"惠康","category":"pet","card":"mox_cc","date":"2026-08-21"},{"id":"1787381234466","type":"expense","amount":609.32,"desc":"S25 分期1/12","category":"custom_1782361925953","card":"mox_cc","date":"2026-09-16"},{"id":"1787381316063","type":"expense","amount":1343.29,"desc":"5/8 Salary Tax","category":"custom_1782361925953","card":"mox_cc","date":"2026-09-14"},{"id":"1787381364459","type":"expense","amount":1159.29,"desc":"3/8 阿黃手術","category":"custom_1782361925953","card":"mox_cc","date":"2026-09-30"},{"id":"1787381431122","type":"expense","amount":1347.53,"desc":"9/12 Europe Emirates","category":"custom_1782361925953","card":"mox_cc","date":"2026-09-17"},{"id":"1787381474366","type":"expense","amount":2000,"desc":"Student Loan","category":"custom_1782361925953","card":"mox_cc","date":"2026-09-02"},{"id":"1787381546389","type":"expense","amount":1343,"desc":"Loan75/84 Government Loan","category":"custom_1782361925953","card":"cash","date":"2026-09-16"},{"id":"1787503180150","type":"expense","amount":748.54,"desc":"Amazon books","category":"online_shopping","card":"mox_cc","date":"2026-08-23"},{"id":"1787542737510","type":"expense","amount":810,"desc":"Cons","category":"grocery","card":"mox_bank","date":"2026-08-24"},{"id":"1787542771081","type":"expense","amount":1000,"desc":"Cash","category":"transfer","card":"mox_bank","date":"2026-08-24"},{"id":"1787551229587","type":"expense","amount":604,"desc":"凍肉","category":"custom_1782226741308","card":"mox_cc","date":"2026-08-24"},{"id":"1787578070747","type":"expense","amount":332.7,"desc":"日用品","category":"grocery","card":"mox_cc","date":"2026-08-24"},{"id":"1787635616745","type":"expense","amount":500,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-08-25"},{"id":"1787637656822","type":"expense","amount":254.4,"desc":"Wine","category":"dept_store","card":"mox_cc","date":"2026-08-25"},{"id":"1787723071881","type":"expense","amount":261,"desc":"雜物","category":"online_shopping","card":"boc_master","date":"2026-08-26"},{"id":"1787723086278","type":"expense","amount":150,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-08-26"},{"id":"1787723145387","type":"expense","amount":250,"desc":"八達通新卡","category":"custom_1782227753174","card":"mox_cc","date":"2026-08-26"},{"id":"1787723549347","type":"expense","amount":268,"desc":"護膚品","category":"dept_store","card":"mox_cc","date":"2026-08-26"},{"id":"1787822006599","type":"expense","amount":173.6,"desc":"Lunch","category":"food","card":"mox_cc","date":"2026-08-27"},{"id":"1787887837940","type":"expense","amount":156.8,"desc":"Monica token","category":"digital","card":"mox_cc","date":"2026-08-28"},{"id":"1787917830298","type":"expense","amount":70,"desc":"Slide pilotPpt creation app","category":"digital","card":"mox_cc","date":"2026-08-28"},{"id":"1787999818007","type":"expense","amount":400,"desc":"買餸","category":"grocery","card":"cash","date":"2026-08-29"},{"id":"1788134297657","type":"expense","amount":200,"desc":"八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-08-30"},{"id":"1788240917552","type":"expense","amount":10000,"desc":"零存整富","category":"custom_1782361773099","card":"cash","date":"2026-09-01"},{"id":"1788240961783","type":"expense","amount":400,"desc":"中醫","category":"health","card":"cash","date":"2026-09-01"},{"id":"1788240987809","type":"expense","amount":188,"desc":"充值八達通","category":"custom_1782227753174","card":"mox_cc","date":"2026-09-01"},{"id":"1788241028111","type":"expense","amount":134,"desc":"現金 的士","category":"transport","card":"cash","date":"2026-09-01"},{"id":"1788257383279","type":"expense","amount":432.3,"desc":"Dinner","category":"food","card":"mox_cc","date":"2026-08-31"}];
-
-const PRELOAD_EXP_CATS = [{"id":"custom_1782225953302","label":"捐款","emoji":"🎀","color":"#e84393","custom":true},{"id":"custom_1782226245484","label":"信用卡還款","emoji":"💳","color":"#6c63ff","custom":true},{"id":"custom_1782226741308","label":"優質食物","emoji":"🥩","color":"#ffd166","custom":true},{"id":"custom_1782227417164","label":"租金","emoji":"🏡","color":"#ff9f43","custom":true},{"id":"custom_1782227753174","label":"八達通","emoji":"🚌","color":"#b2bec3","custom":true},{"id":"custom_1782228653512","label":"營養產品","emoji":"🏋️","color":"#00cec9","custom":true},{"id":"custom_1782361773099","label":"儲蓄目標","emoji":"🎯","color":"#00cec9","custom":true},{"id":"custom_1782361925953","label":"分期還款","emoji":"🏦","color":"#d63031","custom":true},{"id":"custom_1782362582092","label":"手機遊戲","emoji":"🎮","color":"#c9a227","custom":true},{"id":"custom_1782458112316","label":"保險","emoji":"🖼️","color":"#636e72","custom":true},{"id":"custom_1782545759092","label":"美容剪髮","emoji":"🎊","color":"#fd79a8","custom":true},{"id":"custom_1782545788930","label":"保健檢查","emoji":"🦷","color":"#00cec9","custom":true}];
-const PRELOAD_INC_CATS = [];
-const PRELOAD_BUDGETS = {"mox_bank":25000,"mox_cc":18000,"boc_master":3000,"boc_visa":1000,"amex":1000,"cash":4000};
-
-const DATA_VERSION = '20260901';
-function addDemoData() {
-  const storedVer = localStorage.getItem('bt_data_version');
-  if (storedVer === DATA_VERSION) return; // already up to date
-  // Force load backup data (overwrite old data)
-  saveData(PRELOAD_TXNS);
-  localStorage.setItem('bt_exp_cats', JSON.stringify(PRELOAD_EXP_CATS));
-  localStorage.setItem('bt_inc_cats', JSON.stringify(PRELOAD_INC_CATS));
-  localStorage.setItem('bt_budgets', JSON.stringify(PRELOAD_BUDGETS));
-  localStorage.setItem('bt_data_version', DATA_VERSION);
-}
-
-// ══════════════════════════════════════════════
-// INIT
-// ══════════════════════════════════════════════
-addDemoData();
-updateMonthLabel();
-renderOverview();
+function getState(){try{let s=JSON.parse(localStorage.getItem(V6_KEY)||'null');if(!s){for(const key of PREVIOUS_KEYS){let oldState=JSON.parse(localStorage.getItem(key)||'null');if(oldState){s=oldState;break}}}if(s&&s.version>=6){s=migrateV6State(s);s=normalize(s);saveState(s);return s}let fresh=defaultState();const old=loadLegacy();if(old.length){fresh.transactions=migrateLegacy();fresh.migration={legacyMigrated:true,reviewCount:fresh.transactions.length,categoryV7Migrated:true};}localStorage.setItem(V6_KEY,JSON.stringify(fresh));return fresh}catch(e){return defaultState()}}
+function normalize(s){s.settings={...defaultState().settings,...(s.settings||{})};s.wallets=Array.isArray(s.wallets)&&s.wallets.length?s.wallets:JSON.parse(JSON.stringify(DEF_WALLETS));s.transactions=Array.isArray(s.transactions)?s.transactions:[];s.transactions=s.transactions.map(t=>({...t,personalAmount:t.personalAmount==null?+t.amount||0:+t.personalAmount,allocations:Array.isArray(t.allocations)?t.allocations:[],status:t.status||'paid',occasion:t.occasion||'日常'}));return s}
+function saveState(s){s.version=V6_VERSION;localStorage.setItem(V6_KEY,JSON.stringify(s))}
+function monthTx(s,off=currentMonthOffset){return s.transactions.filter(t=>isMonth(t.date,off))}
+function linkedRefunds(s,id){return s.transactions.filter(t=>t.type==='refund'&&t.linkedTxnId===id).reduce((a,t)=>a+(+t.personalAmount||0),0)}
+function effectiveAmount(s,t){if(t.type!=='expense')return 0;return Math.max(0,(+t.personalAmount||0)-linkedRefunds(s,t.id))}
+function effectiveAllocs(s,t){const gross=+t.personalAmount||0, net=effectiveAmount(s,t);if(!gross||!t.allocations.length)return[];return t.allocations.map(a=>({...a,amount:(+a.amount||0)*net/gross}))}
+function fundBalance(s){let added=s.transactions.filter(t=>t.type==='reserve').reduce((a,t)=>a+(+t.amount||0),0);let used=s.transactions.filter(t=>t.type==='expense'&&t.fundUse).reduce((a,t)=>a+effectiveAmount(s,t),0);return {added,used,available:Math.max(0,added-used)}}
+function allocationTotals(s,off=currentMonthOffset){let out={};s.wallets.forEach(w=>out[w.id]={paid:0,unpaid:0,reserved:0,fundUsed:0});monthTx(s,off).forEach(t=>{if(t.type==='expense'){effectiveAllocs(s,t).forEach(a=>{if(!out[a.walletId])return;if(t.fundUse&&a.walletId==='irregular_reserve')out[a.walletId].fundUsed+=a.amount;else out[a.walletId][t.status==='unpaid'?'unpaid':'paid']+=a.amount})}else if(t.type==='reserve'){(t.allocations||[]).forEach(a=>{if(out[a.walletId])out[a.walletId].reserved+=+a.amount||0})}});return out}
+function calculations(s,off=currentMonthOffset,simulate=null){let tx=monthTx(s,off);if(simulate)tx=[...tx,simulate];let clone={...s,transactions:[...s.transactions,...(simulate?[simulate]:[])]};let totals=allocationTotals(clone,off);let actual=tx.filter(t=>t.type==='expense'&&t.status==='paid').reduce((a,t)=>a+effectiveAmount(clone,t),0);let commitments=tx.filter(t=>t.type==='expense'&&t.status==='unpaid').reduce((a,t)=>a+effectiveAmount(clone,t),0);let newReserves=tx.filter(t=>t.type==='reserve').reduce((a,t)=>a+(+t.amount||0),0);let available=+s.settings.income-(+s.settings.mandatorySavings);let normalWallets=s.wallets.filter(w=>!['quick_spend','irregular_reserve','buffer'].includes(w.id));let normalForecast=normalWallets.reduce((a,w)=>{let u=(totals[w.id]?.paid||0)+(totals[w.id]?.unpaid||0);return a+Math.max(+w.budget||0,u)},0);let quick=s.wallets.find(w=>w.id==='quick_spend'), reserve=s.wallets.find(w=>w.id==='irregular_reserve'), buffer=s.wallets.find(w=>w.id==='buffer');let quickUsed=(totals.quick_spend?.paid||0)+(totals.quick_spend?.unpaid||0);let reserveForecast=Math.max(+reserve.budget||0,totals.irregular_reserve?.reserved||0);let bufferForecast=+buffer.budget||0;let projectedActualSurplus=available-normalForecast-quickUsed;let freeAfterLocks=projectedActualSurplus-reserveForecast-bufferForecast;let cashCapacity=Math.max(0,freeAfterLocks-(+s.settings.targetReserve||0));let quickRemaining=Math.max(0,(+quick.budget||0)-quickUsed);let safeSpend=Math.max(0,Math.min(quickRemaining,cashCapacity));let minGap=freeAfterLocks-(+s.settings.minReserve||0);let overrun=Math.max(0,normalForecast-normalWallets.reduce((a,w)=>a+(+w.budget||0),0));let funds=fundBalance(s);return{totals,actual,commitments,newReserves,available,normalForecast,quickUsed,reserveForecast,bufferForecast,projectedActualSurplus,freeAfterLocks,cashCapacity,quickRemaining,safeSpend,minGap,overrun,funds}}
+function render(){let s=getState();updateHeader();renderOverview(s);renderRecord(s);renderAnalysis(s);renderSettings(s)}
+function updateHeader(){let d=new Date();d.setMonth(d.getMonth()+currentMonthOffset);document.getElementById('monthLabel').textContent=currentMonthOffset===0?'本月':d.getFullYear()+'/'+(d.getMonth()+1)}
+function changeMonth(x){currentMonthOffset=Math.min(0,currentMonthOffset+x);render()}
+function switchPage(p){activePage=p;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='overview')renderOverview(getState());if(p==='analysis')renderAnalysis(getState());if(p==='settings')renderSettings(getState());if(p==='record')renderRecord(getState())}
+function renderOverview(s){let c=calculations(s), el=document.getElementById('overview'), ts=allocationTotals(s), unpaid=monthTx(s).filter(t=>t.type==='expense'&&t.status==='unpaid');let warning=c.minGap<0?`預測在最低月底保留警戒線 ${money(s.settings.minReserve)} 以下 ${money(Math.abs(c.minGap))}；請先縮減非必要開支或調整已知未付款項。`:c.overrun>0?`已知付款或已付金額使必要錢袋預計超額 ${money(c.overrun)}；安全可隨手花已相應下調，並未重複扣除已分配到「隨手花」的款項。`:`月初基準：可安排 ${money(c.available)}；扣除非隨手花規劃及預留後，保留目標前可多留 ${money(c.freeAfterLocks)}。`;
+let wallets=s.wallets.map(w=>{let x=ts[w.id]||{},used=x.paid+x.unpaid+(w.id==='irregular_reserve'?x.reserved:0),pct=Math.min(100,w.budget?used/w.budget*100:0),clr=pct>=100?'var(--danger)':pct>=90?'var(--warn)':w.color;return `<div class="wallet"><div class="wallettop"><span class="walletname">${w.name}</span><span class="walletamt">已佔 ${shortMoney(used)} / ${shortMoney(w.budget)}</span></div><div class="bar"><div class="fill" style="width:${pct}%;background:${clr}"></div></div><div class="walletsub"><span>已付 ${shortMoney(x.paid||0)} · 未付 ${shortMoney(x.unpaid||0)}${w.id==='irregular_reserve'?` · 新增預留 ${shortMoney(x.reserved||0)} · 動用舊基金 ${shortMoney(x.fundUsed||0)}`:''}</span><span style="color:${clr}">尚餘 ${shortMoney(Math.max(0,w.budget-used))}</span></div></div>`}).join('');
+let commits=unpaid.length?unpaid.map(t=>`<div class="commit"><span>⏳</span><div class="grow"><b>${escapeHtml(t.desc||cat(t.categoryId)[1])}</b><small>${t.date} · ${allocText(s,t)}</small></div><b class="warn">${shortMoney(effectiveAmount(s,t))}</b><button onclick="markPaid('${t.id}')">付清</button></div>`).join(''):`<div class="empty">沒有未付但已確定的款項。</div>`;
+el.innerHTML=`<div class="section">今日決策</div><div class="hero"><div class="label">現在安全可隨手花</div><div class="number ${c.safeSpend<=0?'danger':'safe'}">${shortMoney(c.safeSpend)}</div><div class="desc">取「隨手花錢袋尚餘 ${shortMoney(c.quickRemaining)}」與「不跌破月底保留目標後的可加非必要支出 ${shortMoney(c.cashCapacity)}」兩者較小值。</div><div class="btnrow"><button class="btn" onclick="openSimModal()">買前試算</button><button class="btn secondary" onclick="openTxnModal('expense')">新增消費</button></div></div>${c.minGap<0?`<div class="alert danger">⚠ ${warning}</div>`:`<div class="alert">${warning}</div>`}<div class="twocol"><div class="metric"><div class="label">預計月底可保留盈餘</div><div class="value ${c.freeAfterLocks>=s.settings.targetReserve?'safe':'warn'}">${shortMoney(c.freeAfterLocks)}</div><div class="note">已扣除不定期預留 ${shortMoney(c.reserveForecast)} 與波動緩衝 ${shortMoney(c.bufferForecast)}</div></div><div class="metric"><div class="label">預計實際月末結餘</div><div class="value blue">${shortMoney(c.projectedActualSurplus)}</div><div class="note">未扣新增預留及波動緩衝；非等同銀行餘額</div></div><div class="metric"><div class="label">隨手花錢袋尚餘</div><div class="value ${c.quickRemaining>0?'safe':'danger'}">${shortMoney(c.quickRemaining)}</div><div class="note">本月已支付或承諾 ${shortMoney(c.quickUsed)}</div></div><div class="metric"><div class="label">本月實際已消費</div><div class="value">${shortMoney(c.actual)}</div><div class="note">不含純轉帳、還卡數、新增預留；退款已抵減</div></div></div><div class="card" style="border-color:#2e7065"><div class="cardtitle"><span>不定期基金（跨月累積）</span><span class="safe">可用 ${shortMoney(c.funds.available)}</span></div><div class="cardsmall">歷來新增預留 ${shortMoney(c.funds.added)}，歷來以基金支付 ${shortMoney(c.funds.used)}。動用舊基金會計入「已發生消費」與消費類別，但不會再當成本月新增預留。</div></div><div class="section">本月未付但已確定的開支</div><div class="card">${commits}</div><div class="section">各預算錢袋已用／尚餘</div><div class="card">${wallets}</div><div class="footnote">帳戶／信用卡只屬付款渠道；其餘可用額度不代表可以自由花。信用卡購買時才計消費，還卡數只會記作轉帳。</div>`}
+function renderRecord(s){let tx=monthTx(s).filter(t=>t.type!=='reserve').sort((a,b)=>(b.date||'').localeCompare(a.date||''));let el=document.getElementById('record');el.innerHTML=`<div class="section">本月交易</div><div class="card"><div class="cardtitle"><span>${monthKey()} 記錄</span><span class="pill">${tx.length} 筆</span></div><div class="btnrow"><button class="btn" onclick="openTxnModal('expense')">＋已付消費</button><button class="btn secondary" onclick="openTxnModal('commitment')">＋未付承諾</button></div></div>${tx.length?tx.map(t=>recordHTML(s,t)).join(''):`<div class="empty">本月尚未有記錄。</div>`}`}
+function recordHTML(s,t){let cc=cat(t.categoryId),amt=t.type==='refund'?t.personalAmount:effectiveAmount(s,t),kind=t.type==='income'?'收入':t.type==='refund'?'退款／朋友還款':t.type==='transfer'?'帳戶轉帳':t.status==='unpaid'?'未付承諾':'已付消費';return `<div class="record"><div class="recordicon">${cc[2]}</div><div class="recordinfo"><b>${escapeHtml(t.desc||cc[1])}</b><small>${t.date} · ${kind} · ${cardName(t.paymentMethod)} · ${t.occasion||'日常'}</small><small>${t.type==='expense'?allocText(s,t):''}</small></div><div class="recordamount ${t.type==='refund'||t.type==='income'?'safe':t.type==='transfer'?'blue':''}">${t.type==='refund'||t.type==='income'?'+':''}${shortMoney(amt)}</div><button title="編輯" onclick="openTxnModal(null,'${t.id}')">✏️</button></div>`}
+function renderAnalysis(s){let tx=monthTx(s).filter(t=>t.type==='expense'&&t.status==='paid'), cats={}, wallets={};tx.forEach(t=>{let a=effectiveAmount(s,t),k=cat(t.categoryId)[1];cats[k]=(cats[k]||0)+a;effectiveAllocs(s,t).forEach(x=>wallets[wallet(s,x.walletId).name]=(wallets[wallet(s,x.walletId).name]||0)+x.amount)});let catTotal=Object.values(cats).reduce((a,b)=>a+b,0),walletTotal=Object.values(wallets).reduce((a,b)=>a+b,0);let graph=(obj,total,color)=>Object.entries(obj).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="chartrow"><div class="nm">${n}</div><div class="bar"><div class="fill" style="width:${total?v/total*100:0}%;background:${color}"></div></div><div class="val">${shortMoney(v)}</div></div>`).join('')||'<div class="empty">本月尚未有可分析的已付消費。</div>';let days=new Date(new Date().getFullYear(),new Date().getMonth()+currentMonthOffset+1,0).getDate(),elapsed=currentMonthOffset===0?new Date().getDate():days;document.getElementById('analysis').innerHTML=`<div class="section">我買了甚麼</div><div class="card"><div class="cardtitle"><span>按消費類別</span><span>${shortMoney(catTotal)}</span></div>${graph(cats,catTotal,'#ffca5f')}<div class="footnote">本月已付、個人實際負擔；含社交或旅行場合的飲食。現時日均 ${shortMoney(elapsed?catTotal/elapsed:0)}（${elapsed} 日）。舊記錄的建議分類可在設定頁覆核。</div></div><div class="section">我用了哪個錢袋</div><div class="card"><div class="cardtitle"><span>按預算來源</span><span>${shortMoney(walletTotal)}</span></div>${graph(wallets,walletTotal,'#8277ff')}<div class="footnote">這是與「我買了甚麼」同一批交易的另一個角度，兩組總額不可相加。</div></div><div class="section">八達通規則</div><div class="card cardsmall">目前模式：<b>${s.settings.octopusMode==='actual_use'?'逐筆使用記帳':'增值即視作簡化消費'}</b>。${s.settings.octopusMode==='actual_use'?'八達通增值會記作轉帳；以八達通支付交通或零售時才記消費。':'八達通增值會扣相應錢袋；同一期間不應再逐筆記八達通消費。'}</div>`}
+function renderSettings(s){let el=document.getElementById('settings'), legacy=s.transactions.filter(t=>t.needsReview).length;el.innerHTML=`<div class="section">資料安全</div><div class="alert">更新前請先按「匯出 JSON 備份」。所有資料只儲存在你目前瀏覽器的 localStorage，GitHub Pages 不會讀取或同步私人記帳資料。</div><div class="btnrow"><button class="btn secondary" onclick="exportJSON()">匯出 JSON 備份</button><button class="btn secondary" onclick="document.getElementById('importFile').click()">匯入 JSON</button><button class="btn secondary" onclick="exportCSV()">匯出 CSV</button></div><div class="section">月度總設定</div><div class="card" id="settingBasics"><div class="settingrow"><div class="grow"><b>實收月入</b><small>每月實際可用收入</small></div><input class="input" id="set_income" type="number" value="${s.settings.income}"></div><div class="settingrow"><div class="grow"><b>強制儲蓄</b><small>先由收入扣起，不當作日常消費</small></div><input class="input" id="set_savings" type="number" value="${s.settings.mandatorySavings}"></div><div class="settingrow"><div class="grow"><b>目標月底額外保留</b><small>安全可隨手花不可侵蝕</small></div><input class="input" id="set_target" type="number" value="${s.settings.targetReserve}"></div><div class="settingrow"><div class="grow"><b>最低月底警戒線</b><small>若預測不足會在首頁紅色提示</small></div><input class="input" id="set_min" type="number" value="${s.settings.minReserve}"></div><div class="settingrow"><div class="grow"><b>普通一餐基準額</b><small>社交飯局可預設由日常飲食支付的部分</small></div><input class="input" id="set_meal" type="number" value="${s.settings.mealBaseline}"></div><button class="btn" onclick="saveBasics()">儲存月度設定</button></div><div class="section">預算錢袋</div><div class="card">${s.wallets.map(w=>`<div class="settingrow"><div class="grow"><b>${w.name}</b><small>${w.note}</small></div><input class="input" id="wallet_${w.id}" type="number" value="${w.budget}"></div>`).join('')}<button class="btn" onclick="saveWallets()">儲存錢袋設定</button></div><div class="section">消費類別預設錢袋</div><div class="card"><div class="cardsmall">v7 類別以購買內容分類：飲食已細分為買餸、日常外食、朋友聚餐、外賣、咖啡甜點和酒類。以下規則只會在新增交易時提供建議；舊記錄已保留並可逐筆修改。</div>${CATEGORIES.map(x=>`<div class="settingrow"><div class="grow"><b>${x[2]} ${x[1]}</b><small>${x[4]} · 原建議：${wallet(s,x[3]).name}</small></div><select class="select" id="catdefault_${x[0]}" style="width:145px">${s.wallets.map(w=>`<option value="${w.id}" ${(s.settings.categoryDefaults?.[x[0]]||x[3])===w.id?'selected':''}>${w.name}</option>`).join('')}</select></div>`).join('')}<button class="btn" onclick="saveCategoryDefaults()">儲存預設規則</button></div><div class="section">八達通模式</div><div class="card"><div class="field"><label>記錄方式（同一期間只可選一種）</label><select class="select" id="octopusMode"><option value="actual_use" ${s.settings.octopusMode==='actual_use'?'selected':''}>逐筆使用：增值＝轉帳，實際乘車／零售＝消費</option><option value="topup_spending" ${s.settings.octopusMode==='topup_spending'?'selected':''}>簡化模式：增值即視作消費</option></select></div><div class="hint">建議使用「逐筆使用」：把八達通當付款方式，乘車扣交通錢袋、八達通買零食可扣日常飲食或隨手花。切換模式只影響新記錄，不改寫舊資料。</div><button class="btn" onclick="saveOctopus()">儲存八達通模式</button></div><div class="section">舊資料遷移狀態</div><div class="card"><div class="cardtitle"><span>待覆核建議分類</span><span class="pill">${legacy} 筆</span></div><div class="cardsmall">v7 已按描述把舊交易提出細分建議，例如 Lunch／Dinner、朋友聚餐、買餸、酒類、咖啡甜點與外賣。日期、金額、付款方式及原始備份資料均保留；混合商店（如 Citysuper、HKTV Mall）建議日後按購買內容拆分。</div>${legacy?`<button class="btn secondary" style="margin-top:9px" onclick="markReviewed()">標示全部已覆核</button>`:''}</div><div class="section">危險操作</div><button class="btn danger" onclick="resetV6()">只重設新錢袋系統</button><div class="footnote">不會刪除舊版 bt_txns；重設前仍建議先匯出 JSON。</div>`}
+function allocText(s,t){return (t.allocations||[]).map(a=>wallet(s,a.walletId).name+' '+shortMoney(a.amount)).join(' + ')}
+function escapeHtml(v){return String(v).replace(/[&<>'"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[x]))}
+function openTxnModal(type=null,id=null){let s=getState();editingId=id;let t=id?s.transactions.find(x=>x.id===id):null;draftType=type||(t?.type==='expense'&&t.status==='unpaid'?'commitment':t?.type||'expense');document.getElementById('txnTitle').textContent=id?'編輯記錄':draftType==='commitment'?'新增未付承諾':'新增記錄';document.getElementById('txnForm').innerHTML=txnFormHTML(s,t);document.getElementById('txnModal').classList.add('show');updateTxnForm()}
+function txnFormHTML(s,t){let kind=t?.type==='expense'&&t.status==='unpaid'?'commitment':t?.type||draftType||'expense', amount=t?.amount||'', personal=t?.personalAmount??amount, c=t?.categoryId||'food_dining', a=t?.allocations?.length?t.allocations:[{walletId:defaultWalletFor(s,c),amount:personal||''}];return `<div class="toggle" id="typeToggle"><button data-t="expense" onclick="chooseType('expense')">已付消費</button><button data-t="commitment" onclick="chooseType('commitment')">未付承諾</button><button data-t="reserve" onclick="chooseType('reserve')">新增預留</button><button data-t="fund_use" onclick="chooseType('fund_use')">動用舊預留</button><button data-t="refund" onclick="chooseType('refund')">退款／還款</button><button data-t="transfer" onclick="chooseType('transfer')">轉帳／還卡</button></div><div class="grid2"><div class="field"><label>總交易金額（HKD）</label><input class="input" id="tx_amount" type="number" step="0.01" value="${amount}" oninput="syncFirstAllocation()"></div><div class="field"><label>我的實際負擔（HKD）</label><input class="input" id="tx_personal" type="number" step="0.01" value="${personal}" oninput="syncFirstAllocation()"></div></div><div class="hint" id="personalHint">代朋友付款可輸入自己最終負擔；分析與錢袋只會計此金額。</div><div class="field"><label>描述</label><input class="input" id="tx_desc" value="${escapeHtml(t?.desc||'')}" placeholder="例如：與朋友晚餐"></div><div class="grid2"><div class="field"><label>日期</label><input class="input" id="tx_date" type="date" value="${t?.date||localDate()}"></div><div class="field"><label>付款方式</label><select class="select" id="tx_card">${CARDS.map(x=>`<option value="${x[0]}" ${(t?.paymentMethod||'mox_cc')===x[0]?'selected':''}>${x[2]} ${x[1]}</option>`).join('')}</select></div></div><div id="expenseFields"><div class="grid2"><div class="field"><label>消費類別：買了甚麼？</label><select class="select" id="tx_category" onchange="applySuggestedWallet()">${categoryOptions(c)}</select></div><div class="field"><label>場合／用途</label><select class="select" id="tx_occasion" onchange="applySocialSplit()"><option ${t?.occasion==='日常'?'selected':''}>日常</option><option ${t?.occasion==='社交'?'selected':''}>社交</option><option ${t?.occasion==='旅行'?'selected':''}>旅行</option><option ${t?.occasion==='家庭'?'selected':''}>家庭</option></select></div></div><div class="field"><label>預算來源：由哪個錢袋支付？</label><div id="allocations">${a.map(x=>allocRow(s,x.walletId,x.amount)).join('')}</div><button class="btn secondary small" onclick="addAllocation()">＋拆分另一個錢袋</button><div class="hint" id="allocHint"></div></div></div><div id="refundFields" class="field hide"><label>連結原交易</label><select class="select" id="tx_link"><option value="">選擇原交易（退款／朋友還款會抵減其實際負擔）</option>${s.transactions.filter(x=>x.type==='expense').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100).map(x=>`<option value="${x.id}" ${t?.linkedTxnId===x.id?'selected':''}>${x.date} · ${escapeHtml(x.desc||cat(x.categoryId)[1])} · ${shortMoney(effectiveAmount(s,x))}</option>`).join('')}</select></div><div id="transferHint" class="alert hide">轉帳、還信用卡數、八達通增值（逐筆模式）不計入實際消費或錢袋，以免重複計算。</div><div class="btnrow"><button class="btn" onclick="saveTxn()">儲存記錄</button>${t?`<button class="btn danger" onclick="deleteTxn('${t.id}')">刪除</button>`:''}</div>`}
+function allocRow(s,id,amount){return `<div class="allocation"><select class="select alloc-wallet">${s.wallets.map(w=>`<option value="${w.id}" ${id===w.id?'selected':''}>${w.name}</option>`).join('')}</select><input class="input alloc-amount" type="number" step="0.01" value="${amount||''}" oninput="checkAllocations()"><button class="remove" onclick="this.parentElement.remove();checkAllocations()">×</button></div>`}
+function chooseType(t){draftType=t;updateTxnForm()}
+function updateTxnForm(){document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.toggle('active',b.dataset.t===draftType));let ex=document.getElementById('expenseFields'),rf=document.getElementById('refundFields'),th=document.getElementById('transferHint'),ph=document.getElementById('personalHint');if(!ex)return;let expense=['expense','commitment','fund_use'].includes(draftType);ex.classList.toggle('hide',!expense);rf.classList.toggle('hide',draftType!=='refund');th.classList.toggle('hide',draftType!=='transfer');ph.classList.toggle('hide',!expense);if(draftType==='reserve'){document.getElementById('tx_category').value='travel_transport';applySuggestedWallet('irregular_reserve')}if(draftType==='fund_use'){document.getElementById('tx_category').value='travel_transport';applySuggestedWallet('irregular_reserve');document.getElementById('personalHint').textContent='此筆是真正已發生消費，但會從過往累積的不定期基金扣除，不會視為本月再次新增預留。'}checkAllocations()}
+function addAllocation(){let s=getState();document.getElementById('allocations').insertAdjacentHTML('beforeend',allocRow(s,'quick_spend',''));checkAllocations()}
+function syncFirstAllocation(){let rows=document.querySelectorAll('.allocation');if(rows.length===1)rows[0].querySelector('.alloc-amount').value=document.getElementById('tx_personal').value;checkAllocations()}
+function checkAllocations(){let hint=document.getElementById('allocHint');if(!hint)return;let p=+(document.getElementById('tx_personal')?.value||0), sum=[...document.querySelectorAll('.alloc-amount')].reduce((a,x)=>a+(+x.value||0),0),d=+(sum-p).toFixed(2);hint.textContent=`拆分合計 ${money(sum)} ／個人實際負擔 ${money(p)}${Math.abs(d)<.01?'：相符':'：差額 '+money(Math.abs(d))}`;hint.className='hint '+(Math.abs(d)<.01?'good':'bad')}
+function applySuggestedWallet(force=null){let s=getState(), c=cat(document.getElementById('tx_category').value), rows=document.querySelectorAll('.allocation');if(rows.length===1){rows[0].querySelector('.alloc-wallet').value=force||defaultWalletFor(s,c);syncFirstAllocation()}else if(force){rows[0].querySelector('.alloc-wallet').value=force;syncFirstAllocation()}}
+function applySocialSplit(){let s=getState(), occasion=document.getElementById('tx_occasion')?.value, category=document.getElementById('tx_category')?.value, amount=+(document.getElementById('tx_personal')?.value||0);if(occasion!=='社交'||!['food_dining','food_social'].includes(category)||!amount)return;let base=Math.min(amount,+s.settings.mealBaseline||0),extra=Math.max(0,amount-base),box=document.getElementById('allocations');box.innerHTML=allocRow(s,'daily_food',base)+(extra?allocRow(s,'quick_spend',extra):'');checkAllocations();showToast('已建議：日常飲食 '+money(base)+' + 隨手花 '+money(extra)+'；你可手動修改。')}
+function collectTxn(){let s=getState(),amount=+(document.getElementById('tx_amount').value||0),personal=+(document.getElementById('tx_personal').value||0),expense=['expense','commitment','fund_use'].includes(draftType), alloc=[];if(expense||draftType==='reserve'){alloc=[...document.querySelectorAll('.allocation')].map(r=>({walletId:r.querySelector('.alloc-wallet').value,amount:+r.querySelector('.alloc-amount').value||0}));if(expense&&Math.abs(alloc.reduce((a,x)=>a+x.amount,0)-personal)>.01)throw new Error('預算來源拆分合計必須等於你的實際負擔。')}if(!amount||amount<0)throw new Error('請輸入有效金額。');if(expense&&!personal&&amount)throw new Error('請輸入你的實際負擔。');let typ=(draftType==='commitment'||draftType==='fund_use')?'expense':draftType;return{id:editingId||uid(),type:typ,status:draftType==='commitment'?'unpaid':'paid',amount,personalAmount:personal||amount,desc:document.getElementById('tx_desc').value.trim(),date:document.getElementById('tx_date').value,categoryId:document.getElementById('tx_category')?.value||'other',occasion:document.getElementById('tx_occasion')?.value||'日常',paymentMethod:document.getElementById('tx_card').value,allocations:alloc,linkedTxnId:document.getElementById('tx_link')?.value||null,fundUse:draftType==='fund_use',needsReview:false}}
+function saveTxn(){try{let s=getState(),t=collectTxn();if(t.type==='reserve'&&t.allocations.length===0)t.allocations=[{walletId:'irregular_reserve',amount:t.amount}];if(t.type==='reserve'&&t.allocations[0])t.allocations[0].amount=t.amount;if(t.fundUse){let available=fundBalance(s).available;let previous=s.transactions.find(x=>x.id===t.id);if(previous?.fundUse)available+=effectiveAmount(s,previous);if(t.personalAmount>available)throw new Error('不定期基金可用 '+money(available)+'；本次動用 '+money(t.personalAmount)+'，差額 '+money(t.personalAmount-available)+'。請先以其他錢袋拆分，或新增預留。')}let i=s.transactions.findIndex(x=>x.id===t.id);if(i>=0)s.transactions[i]=t;else s.transactions.push(t);saveState(s);closeModal('txnModal');render();showToast('已儲存，首頁預測已更新。')}catch(e){showToast('⚠ '+e.message)}}
+function deleteTxn(id){if(!confirm('確定刪除這筆記錄？'))return;let s=getState();s.transactions=s.transactions.filter(x=>x.id!==id);saveState(s);closeModal('txnModal');render();showToast('已刪除。')}
+function markPaid(id){let s=getState(),t=s.transactions.find(x=>x.id===id);if(t){t.status='paid';saveState(s);render();showToast('已將未付承諾改為已付；月底預測不會重複扣減。')}}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function openSimModal(){let s=getState();document.getElementById('simForm').innerHTML=`<div class="field"><label>金額</label><input class="input" id="simAmount" type="number" value="1000" oninput="renderSimResult()"></div><div class="grid2"><div class="field"><label>消費類別</label><select class="select" id="simCat" onchange="renderSimResult()">${categoryOptions('food_dining')}</select></div><div class="field"><label>預算來源</label><select class="select" id="simWallet" onchange="renderSimResult()">${s.wallets.map(w=>`<option value="${w.id}" ${w.id==='quick_spend'?'selected':''}>${w.name}</option>`).join('')}</select></div></div><div id="simResult"></div>`;document.getElementById('simModal').classList.add('show');renderSimResult()}
+function renderSimResult(){let s=getState(),a=+(document.getElementById('simAmount').value||0),sim={id:'sim',type:'expense',status:'paid',amount:a,personalAmount:a,date:monthKey()+'-01',categoryId:document.getElementById('simCat').value,allocations:[{walletId:document.getElementById('simWallet').value,amount:a}]},c=calculations(s,currentMonthOffset,sim);document.getElementById('simResult').innerHTML=`<hr class="linebreak"><div class="testbox">買後安全可隨手花：<b>${shortMoney(c.safeSpend)}</b><br>買後預計月底可保留盈餘：<b>${shortMoney(c.freeAfterLocks)}</b><br>此試算不會儲存；若購買，請回到記帳頁新增正式記錄。</div>`}
+function saveBasics(){let s=getState();s.settings.income=+document.getElementById('set_income').value||0;s.settings.mandatorySavings=+document.getElementById('set_savings').value||0;s.settings.targetReserve=+document.getElementById('set_target').value||0;s.settings.minReserve=+document.getElementById('set_min').value||0;s.settings.mealBaseline=+document.getElementById('set_meal').value||0;saveState(s);render();showToast('月度設定已儲存。')}
+function saveWallets(){let s=getState();s.wallets.forEach(w=>w.budget=+document.getElementById('wallet_'+w.id).value||0);saveState(s);render();showToast('錢袋預算已儲存。')}
+function saveCategoryDefaults(){let s=getState();s.settings.categoryDefaults={};CATEGORIES.forEach(x=>{let e=document.getElementById('catdefault_'+x[0]);if(e&&e.value!==x[3])s.settings.categoryDefaults[x[0]]=e.value});saveState(s);showToast('預設規則已儲存；只影響新記錄。')}
+function saveOctopus(){let s=getState();s.settings.octopusMode=document.getElementById('octopusMode').value;saveState(s);render();showToast('八達通模式已儲存，只影響新記錄。')}
+function markReviewed(){let s=getState();s.transactions.forEach(t=>t.needsReview=false);saveState(s);render();showToast('已標示為已覆核。')}
+function exportJSON(){let s=getState(),blob=new Blob([JSON.stringify({version:V6_VERSION,exportedAt:new Date().toISOString(),state:s,legacyCompatible:{txns:s.transactions.map(t=>({id:t.id,type:t.type==='income'?'income':'expense',amount:t.amount,desc:t.desc,category:t.categoryId,card:t.paymentMethod,date:t.date}))}},null,2)],{type:'application/json'});download(blob,'消費追蹤_v7_備份_'+localDate()+'.json')}
+function exportCSV(){let s=getState(),rows=[['id','date','status','transaction_type','gross_amount_hkd','personal_amount_hkd','description','category','occasion','payment_method','budget_source','allocation_hkd','linked_transaction_id']];s.transactions.forEach(t=>{let a=t.allocations?.length?t.allocations:[{walletId:'',amount:''}];a.forEach(x=>rows.push([t.id,t.date,t.status,t.type,t.amount,t.personalAmount,t.desc,cat(t.categoryId)[1],t.occasion,t.paymentMethod,wallet(s,x.walletId).name,x.amount,t.linkedTxnId||'']))});let csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'消費追蹤_v7_'+localDate()+'.csv')}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function previewImport(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let j=JSON.parse(r.result),candidate=j.state||j;if(Array.isArray(j.txns)&&!j.state){candidate=defaultState();candidate.transactions=j.txns.map(t=>{let categoryId=mapLegacyCategory(t),type=migratedType(t,categoryId);return {id:'import_'+t.id,type,status:'paid',amount:+t.amount||0,personalAmount:+t.amount||0,desc:t.desc||'',date:t.date||localDate(),categoryId,occasion:categoryId==='food_social'?'社交':(/^travel_/.test(categoryId)?'旅行':'日常'),paymentMethod:t.card||'mox_bank',allocations:type==='expense'?[{walletId:cat(categoryId)[3],amount:+t.amount||0}]:[],linkedTxnId:null,needsReview:true}})}candidate=migrateV6State(normalize(candidate));let s=getState(),dups=candidate.transactions.filter(t=>s.transactions.some(x=>x.id===t.id||x.legacy?.id===t.legacy?.id)).length;importCandidate=candidate;if(confirm(`匯入預覽：${candidate.transactions.length} 筆記錄；偵測 ${dups} 筆可能重複。\n\n按「確定」會合併非重複記錄及保留現有資料；按「取消」不作任何改動。`)){importCandidate.transactions.forEach(t=>{if(!s.transactions.some(x=>x.id===t.id||(x.legacy?.id&&x.legacy.id===t.legacy?.id)))s.transactions.push(t)});s.wallets=candidate.wallets?.length?candidate.wallets:s.wallets;s.settings={...s.settings,...candidate.settings};saveState(s);render();showToast('匯入完成；重複記錄未有刪除。')}}catch(err){showToast('⚠ 無法讀取此 JSON 備份。')}};r.readAsText(f);e.target.value=''}
+function resetV6(){if(!confirm('只會清除新版 Tracker 資料，舊版 bt_txns 不會刪除。確定前請已匯出備份。'))return;localStorage.removeItem(V6_KEY);render();showToast('新版 Tracker 已重設。')}
+function showToast(x){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#282e3d;border:1px solid #46506a;color:#fff;padding:10px 16px;border-radius:18px;font-size:12px;z-index:100;max-width:90%;text-align:center';document.body.appendChild(d)}d.textContent=x;d.style.display='block';clearTimeout(window._toast);window._toast=setTimeout(()=>d.style.display='none',2600)}
+render();
 </script>
-</body>
-</html>
+</body></html>

@@ -26,7 +26,7 @@
 <div class="modalback" id="categoryModal"><div class="modal"><button class="close" onclick="closeModal('categoryModal')">×</button><h2 id="categoryModalTitle">消費明細</h2><div class="sub" id="categoryModalSub"></div><div id="categoryModalBody"></div></div></div>
 <input id="importFile" class="hide" type="file" accept="application/json" onchange="previewImport(event)">
 <script>
-const V6_KEY='bt_v8_state'; const V6_VERSION=11;
+const V6_KEY='bt_v8_state'; const V6_VERSION=12;
 const PREVIOUS_KEYS=['bt_v7_state','bt_v6_state'];
 const CARDS=[['mox_bank','MOX 儲蓄','🏦'],['mox_cc','MOX Credit','💳'],['boc_master','BOC Master','🔵'],['boc_visa','BOC Visa','🔷'],['amex','AMEX','🟡'],['cash','BOC Saving','💰'],['cash2','現金','💵'],['octopus','八達通','🚌']];
 // v7 類別以「實際購買內容」為中心；商店和付款方式不再等同消費類別。
@@ -59,7 +59,7 @@ function money(v){return 'HK$'+Number(v||0).toLocaleString('en-HK',{minimumFract
 function shortMoney(v){return 'HK$'+Math.round(Number(v||0)).toLocaleString('en-HK')}
 function localDate(d=new Date()){const z=d.getTimezoneOffset();return new Date(d-z*60000).toISOString().slice(0,10)}
 function selectedMonthDate(){let now=new Date(),d=new Date(now.getFullYear(),now.getMonth()+currentMonthOffset,Math.min(now.getDate(),new Date(now.getFullYear(),now.getMonth()+currentMonthOffset+1,0).getDate()));return localDate(d)}
-function monthKey(off=currentMonthOffset){let d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);return d.toISOString().slice(0,7)}
+function monthKey(off=currentMonthOffset){let now=new Date(),d=new Date(now.getFullYear(),now.getMonth()+off,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function isMonth(d,off=currentMonthOffset){return (d||'').slice(0,7)===monthKey(off)}
 function cat(id){return CATEGORIES.find(x=>x[0]===id)||['other','其他','📌','other_living']}
 function defaultWalletFor(state,id){return state.settings.categoryDefaults?.[id]||cat(id)[3]}
